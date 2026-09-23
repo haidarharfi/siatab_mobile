@@ -1,0 +1,723 @@
+{
+  "info": {
+    "_postman_id": "25aa1bff-6596-477d-852c-5d0ca4d8a06a",
+    "name": "SIATAB V2 - WRDC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "39973145",
+    "_collection_link": "https://go.postman.co/collection/39973145-25aa1bff-6596-477d-852c-5d0ca4d8a06a?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "let response = pm.response.json();\r",
+                  "pm.environment.set(\"token\", response.access_token);\r",
+                  "pm.environment.set(\"refresh_token\", response.refresh_token);\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [""],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "username",
+                  "value": "superadmin@gmail.com",
+                  "type": "text",
+                  "uuid": "6f610915-b903-450a-ae23-2cdf36290031"
+                },
+                {
+                  "key": "password",
+                  "value": "Akuiferbebas2026",
+                  "type": "text",
+                  "uuid": "fba2fbcf-f684-4ef4-b792-141b1df16cef"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/login/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "login", ""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/logout/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "logout", ""]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Infrastruktur",
+      "item": [
+        {
+          "name": "List Sumur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v2/private/sumur/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "private", "sumur", ""]
+            },
+            "description": "### Deskripsi\n\nAPI untuk menampilkan list data sungai.\n\n### Request\n\n```\nGET /api/v2/sungai\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `limit` | `number` (optional) | total data displayed  <br>**(default 10)** |\n| `page` | `number` (optional) | the page to be displayed  <br>**(default 1)** |\n| `with_detail` | boolean (optional) | display detai sungai  <br>**(default false)** |\n\n### Response\n\n``` json\n{\n    \"message\": \"success\",\n    \"total\": \"2\",\n    \"page\": {\n        \"current\": 1,\n        \"total\": 389,\n        \"limit\": 2\n    },\n    \"data\": [\n        {\n            \"id\": 1,\n            \"kodefikasi\": \"06.23.23150000734\",\n            \"kelompok_data_dasar\": \"Sungai\",\n            \"nama_sungai\": \"Grindulu\",\n            \"nama_sistem\": \"SPAB Intake pacitan\",\n            \"nama_objek\": \"Intake 20 lt/det dan pipa transmisi dia 250 mm 200M.\",\n            \"nama_sumber_air\": null,\n            \"nama_cat\": null,\n            \"jenis_intake\": \"Free Intake\",\n            \"tahun_pengadaan\": \"2009\",\n            \"lat\": \"-8.188979\",\n            \"lng\": \"111.129825\",\n            \"manfaat_debit\": \"20\",\n            \"manfaat_jiwa\": \"3000\",\n            \"status_pekerjaan\": \"Selesai\",\n            \"status_operasi\": \"Operasi\",\n            \"kondisi_inf\": null,\n            \"dl_prov_id\": 15,\n            \"dl_kota_id\": 228,\n            \"dl_kec_id\": 3277,\n            \"dl_kel_id\": 40666,\n            \"balai\": {\n                \"id\": 1,\n                \"nama\": \"BBWS BENGAWAN SOLO\"\n            },\n            \"images\": [\n                {\n                    \"sungai_id\": 1,\n                    \"filename\": \"27f2f81e7219039aa52be8df992ae51b.jpg\",\n                    \"fileUrlPath\": null,\n                    \"fileMeta\": null\n                }\n            ],\n            \"wilayah_sungai\": {\n                \"id\": 17,\n                \"nama\": \"WS BENGAWAN SOLO\"\n            },\n            \"daerah_aliran_sungai\": {\n                \"id\": 952,\n                \"nama\": \"DAS GRINDULU\"\n            },\n            \"provinsi\": {\n                \"id\": 15,\n                \"nama\": \"JAWA TIMUR\"\n            },\n            \"kota\": {\n                \"id\": 228,\n                \"nama\": \"KAB. PACITAN\"\n            },\n            \"kecamatan\": {\n                \"id\": 3277,\n                \"nama\": \"PACITAN\"\n            },\n            \"kelurahan\": {\n                \"id\": 40666,\n                \"nama\": \"PURWOREJO\"\n            }\n        },\n        ...........\n    ]\n}\n\n ```"
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Sumur by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v2/private/sumur/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "private", "sumur", "1"]
+            },
+            "description": "### Deskripsi\n\nAPI untuk menampilkan list data sungai.\n\n### Request\n\n```\nGET /api/v2/sungai\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `limit` | `number` (optional) | total data displayed  <br>**(default 10)** |\n| `page` | `number` (optional) | the page to be displayed  <br>**(default 1)** |\n| `with_detail` | boolean (optional) | display detai sungai  <br>**(default false)** |\n\n### Response\n\n``` json\n{\n    \"message\": \"success\",\n    \"total\": \"2\",\n    \"page\": {\n        \"current\": 1,\n        \"total\": 389,\n        \"limit\": 2\n    },\n    \"data\": [\n        {\n            \"id\": 1,\n            \"kodefikasi\": \"06.23.23150000734\",\n            \"kelompok_data_dasar\": \"Sungai\",\n            \"nama_sungai\": \"Grindulu\",\n            \"nama_sistem\": \"SPAB Intake pacitan\",\n            \"nama_objek\": \"Intake 20 lt/det dan pipa transmisi dia 250 mm 200M.\",\n            \"nama_sumber_air\": null,\n            \"nama_cat\": null,\n            \"jenis_intake\": \"Free Intake\",\n            \"tahun_pengadaan\": \"2009\",\n            \"lat\": \"-8.188979\",\n            \"lng\": \"111.129825\",\n            \"manfaat_debit\": \"20\",\n            \"manfaat_jiwa\": \"3000\",\n            \"status_pekerjaan\": \"Selesai\",\n            \"status_operasi\": \"Operasi\",\n            \"kondisi_inf\": null,\n            \"dl_prov_id\": 15,\n            \"dl_kota_id\": 228,\n            \"dl_kec_id\": 3277,\n            \"dl_kel_id\": 40666,\n            \"balai\": {\n                \"id\": 1,\n                \"nama\": \"BBWS BENGAWAN SOLO\"\n            },\n            \"images\": [\n                {\n                    \"sungai_id\": 1,\n                    \"filename\": \"27f2f81e7219039aa52be8df992ae51b.jpg\",\n                    \"fileUrlPath\": null,\n                    \"fileMeta\": null\n                }\n            ],\n            \"wilayah_sungai\": {\n                \"id\": 17,\n                \"nama\": \"WS BENGAWAN SOLO\"\n            },\n            \"daerah_aliran_sungai\": {\n                \"id\": 952,\n                \"nama\": \"DAS GRINDULU\"\n            },\n            \"provinsi\": {\n                \"id\": 15,\n                \"nama\": \"JAWA TIMUR\"\n            },\n            \"kota\": {\n                \"id\": 228,\n                \"nama\": \"KAB. PACITAN\"\n            },\n            \"kecamatan\": {\n                \"id\": 3277,\n                \"nama\": \"PACITAN\"\n            },\n            \"kelurahan\": {\n                \"id\": 40666,\n                \"nama\": \"PURWOREJO\"\n            }\n        },\n        ...........\n    ]\n}\n\n ```"
+          },
+          "response": []
+        },
+        {
+          "name": "List Sungai (Intake Sungai)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v2/private/sungai/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "private", "sungai", ""]
+            },
+            "description": "### Deskripsi\n\nAPI untuk menampilkan list data intake sungai.\n\n### Request\n\n```\nGET /api/v2/private/sungai\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `limit` | `number` (optional) | total data displayed  <br>**(default 10)** |\n| `page` | `number` (optional) | the page to be displayed  <br>**(default 1)** |\n| `with_detail` | boolean (optional) | display detail  <br>**(default false)** |\n\n### Response\n\n``` json\n{\n    \"message\": \"success\",\n    \"total\": \"1\",\n    \"page\": {\n        \"current\": 1,\n        \"total\": 800,\n        \"limit\": 1\n    },\n    \"data\": [\n        {\n            \"id\": 1,\n            \"kodefikasi\": \"06.23.23150000734\",\n            \"kelompok_data_dasar\": \"Sungai\",\n            \"nama_sungai\": \"Grindulu\",\n            \"wrdc_sungai_id\": \"c8c1dbf4-6b17-4e97-87b3-bfa675aa1f77\",\n            \"wrdc_sungai_name\": \"K. GRINDULU\",\n            \"wrdc_sungai_ordo\": \"Ordo 1\",\n            \"nama_sistem\": \"SPAB Intake pacitan\",\n            \"nama_objek\": \"Intake 20 lt/det dan pipa transmisi dia 250 mm 200M.\",\n            \"nama_sumber_air\": null,\n            \"nama_cat\": null,\n            \"jenis_intake\": \"Free Intake\",\n            \"tahun_pengadaan\": \"2009\",\n            \"lat\": \"-8.188979\",\n            \"lng\": \"111.129825\",\n            \"manfaat_debit\": \"20\",\n            \"manfaat_jiwa\": \"3000\",\n            \"status_pekerjaan\": \"Selesai\",\n            \"status_operasi\": \"Operasi\",\n            \"keterangan_operasi\": null,\n            \"tagging_project\": null,\n            \"no_perpres\": null,\n            \"op_oleh\": null,\n            \"jenis_sistem\": null,\n            \"tgl_operasi\": null,\n            \"kondisi_inf\": null,\n            \"dl_prov_id\": 15,\n            \"dl_kota_id\": 228,\n            \"dl_kec_id\": 3277,\n            \"dl_kel_id\": 40666,\n            \"wrdc_sungai_distance\": \"12.0676358\",\n            \"wrdc_sungai_updated_at\": \"2024-09-10 11:42:38\",\n            \"data_filled_percentage\": \"100.00\",\n            \"aset_foto\": \"http://localhost:8013/storage/sungai/aset_foto/27f2f81e7219039aa52be8df992ae51b.jpg\",\n            \"aset_video\": null,\n            \"geojson\": null,\n            \"detail_sebelum_rehab\": null,\n            \"detail_item_rehab\": null,\n            \"media_lain\": null,\n            \"balai\": {\n                \"id\": 1,\n                \"nama\": \"BBWS BENGAWAN SOLO\"\n            },\n            \"images\": [\n                {\n                    \"sungai_id\": 1,\n                    \"fileUrlPath\": null\n                }\n            ],\n            \"wilayah_sungai\": {\n                \"id\": 17,\n                \"nama\": \"WS BENGAWAN SOLO\"\n            },\n            \"daerah_aliran_sungai\": {\n                \"id\": 952,\n                \"nama\": \"DAS GRINDULU\"\n            },\n            \"provinsi\": {\n                \"id\": 15,\n                \"nama\": \"JAWA TIMUR\"\n            },\n            \"kota\": {\n                \"id\": 228,\n                \"nama\": \"KAB. PACITAN\"\n            },\n            \"kecamatan\": {\n                \"id\": 3277,\n                \"nama\": \"PACITAN\"\n            },\n            \"kelurahan\": {\n                \"id\": 40666,\n                \"nama\": \"PURWOREJO\"\n            },\n            \"files\": [\n                {\n                    \"id\": 28,\n                    \"sungai_id\": 1,\n                    \"filename\": \"27f2f81e7219039aa52be8df992ae51b.jpg\",\n                    \"filename_ori\": \"sungaipacitan.jpg\",\n                    \"path\": \"sungai/aset_foto/27f2f81e7219039aa52be8df992ae51b.jpg\",\n                    \"mime_type\": \"image/jpeg\",\n                    \"type\": \"aset_foto\",\n                    \"size\": null,\n                    \"description\": null,\n                    \"created_by\": 100,\n                    \"updated_by\": 100,\n                    \"deleted_by\": null,\n                    \"created_at\": \"2022-03-29T01:13:09.000000Z\",\n                    \"updated_at\": \"2022-03-29T01:13:09.000000Z\",\n                    \"deleted_at\": null,\n                    \"file_url_path\": \"http://localhost:8013/storage/sungai/aset_foto/27f2f81e7219039aa52be8df992ae51b.jpg\",\n                    \"file_size_formatted\": \"0 B\"\n                }\n            ]\n        },\n        \"...........\"\n    ]\n}\n\n ```"
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Sungai by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v2/private/sungai/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "private", "sungai", "1"]
+            },
+            "description": "### Deskripsi\n\nAPI untuk menampilkan detail data intake sungai berdasarkan ID.\n\n### Request\n\n```\nGET /api/v2/private/sungai/{id}\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `limit` | `number` (optional) | total data displayed  <br>**(default 10)** |\n| `page` | `number` (optional) | the page to be displayed  <br>**(default 1)** |\n| `with_detail` | boolean (optional) | display detail  <br>**(default false)** |\n\n### Response\n\n``` json\n{\n    \"message\": \"success\",\n    \"total\": \"1\",\n    \"page\": {\n        \"current\": 1,\n        \"total\": 800,\n        \"limit\": 1\n    },\n    \"data\": [\n        {\n            \"id\": 1,\n            \"kodefikasi\": \"06.23.23150000734\",\n            \"kelompok_data_dasar\": \"Sungai\",\n            \"nama_sungai\": \"Grindulu\",\n            \"wrdc_sungai_id\": \"c8c1dbf4-6b17-4e97-87b3-bfa675aa1f77\",\n            \"wrdc_sungai_name\": \"K. GRINDULU\",\n            \"wrdc_sungai_ordo\": \"Ordo 1\",\n            \"nama_sistem\": \"SPAB Intake pacitan\",\n            \"nama_objek\": \"Intake 20 lt/det dan pipa transmisi dia 250 mm 200M.\",\n            \"nama_sumber_air\": null,\n            \"nama_cat\": null,\n            \"jenis_intake\": \"Free Intake\",\n            \"tahun_pengadaan\": \"2009\",\n            \"lat\": \"-8.188979\",\n            \"lng\": \"111.129825\",\n            \"manfaat_debit\": \"20\",\n            \"manfaat_jiwa\": \"3000\",\n            \"status_pekerjaan\": \"Selesai\",\n            \"status_operasi\": \"Operasi\",\n            \"keterangan_operasi\": null,\n            \"tagging_project\": null,\n            \"no_perpres\": null,\n            \"op_oleh\": null,\n            \"jenis_sistem\": null,\n            \"tgl_operasi\": null,\n            \"kondisi_inf\": null,\n            \"dl_prov_id\": 15,\n            \"dl_kota_id\": 228,\n            \"dl_kec_id\": 3277,\n            \"dl_kel_id\": 40666,\n            \"wrdc_sungai_distance\": \"12.0676358\",\n            \"wrdc_sungai_updated_at\": \"2024-09-10 11:42:38\",\n            \"data_filled_percentage\": \"100.00\",\n            \"aset_foto\": \"http://localhost:8013/storage/sungai/aset_foto/27f2f81e7219039aa52be8df992ae51b.jpg\",\n            \"aset_video\": null,\n            \"geojson\": null,\n            \"detail_sebelum_rehab\": null,\n            \"detail_item_rehab\": null,\n            \"media_lain\": null,\n            \"balai\": {\n                \"id\": 1,\n                \"nama\": \"BBWS BENGAWAN SOLO\"\n            },\n            \"images\": [\n                {\n                    \"sungai_id\": 1,\n                    \"fileUrlPath\": null\n                }\n            ],\n            \"wilayah_sungai\": {\n                \"id\": 17,\n                \"nama\": \"WS BENGAWAN SOLO\"\n            },\n            \"daerah_aliran_sungai\": {\n                \"id\": 952,\n                \"nama\": \"DAS GRINDULU\"\n            },\n            \"provinsi\": {\n                \"id\": 15,\n                \"nama\": \"JAWA TIMUR\"\n            },\n            \"kota\": {\n                \"id\": 228,\n                \"nama\": \"KAB. PACITAN\"\n            },\n            \"kecamatan\": {\n                \"id\": 3277,\n                \"nama\": \"PACITAN\"\n            },\n            \"kelurahan\": {\n                \"id\": 40666,\n                \"nama\": \"PURWOREJO\"\n            },\n            \"files\": [\n                {\n                    \"id\": 28,\n                    \"sungai_id\": 1,\n                    \"filename\": \"27f2f81e7219039aa52be8df992ae51b.jpg\",\n                    \"filename_ori\": \"sungaipacitan.jpg\",\n                    \"path\": \"sungai/aset_foto/27f2f81e7219039aa52be8df992ae51b.jpg\",\n                    \"mime_type\": \"image/jpeg\",\n                    \"type\": \"aset_foto\",\n                    \"size\": null,\n                    \"description\": null,\n                    \"created_by\": 100,\n                    \"updated_by\": 100,\n                    \"deleted_by\": null,\n                    \"created_at\": \"2022-03-29T01:13:09.000000Z\",\n                    \"updated_at\": \"2022-03-29T01:13:09.000000Z\",\n                    \"deleted_at\": null,\n                    \"file_url_path\": \"http://localhost:8013/storage/sungai/aset_foto/27f2f81e7219039aa52be8df992ae51b.jpg\",\n                    \"file_size_formatted\": \"0 B\"\n                }\n            ]\n        },\n        \"...........\"\n    ]\n}\n\n ```"
+          },
+          "response": []
+        },
+        {
+          "name": "List Mata Air",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v2/private/mataAir/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "private", "mataAir", ""]
+            },
+            "description": "### Deskripsi\n\nAPI untuk menampilkan list data mata air.\n\n### Request\n\n```\nGET /api/v2/private/mataAir\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `limit` | `number` (optional) | total data displayed  <br>**(default 10)** |\n| `page` | `number` (optional) | the page to be displayed  <br>**(default 1)** |\n| `with_detail` | boolean (optional) | display detail  <br>**(default false)** |\n\n### Response\n\n``` json\n{\n    \"message\": \"success\",\n    \"total\": \"1\",\n    \"page\": {\n        \"current\": 1,\n        \"total\": 624,\n        \"limit\": 1\n    },\n    \"data\": [\n        {\n            \"id\": 1,\n            \"nama_objek\": \"Sub Kawasan Cluntang\",\n            \"kode_bmn\": null,\n            \"kewenangan\": null,\n            \"lintas_kewenangan\": null,\n            \"tahun_mulai_pembangunan\": \"2008\",\n            \"tahun_selesai_pembangunan\": \"2008\",\n            \"tagging_project\": null,\n            \"no_perpres\": null,\n            \"op_oleh\": null,\n            \"jenis_sistem\": null,\n            \"jenis_spam\": null,\n            \"tgl_operasi\": null,\n            \"nama_cat\": \"CAT EROMOKO\",\n            \"lat\": \"-7.906569\",\n            \"lng\": \"110.841667\",\n            \"manfaat_debit\": \"10\",\n            \"manfaat_jiwa\": \"3000\",\n            \"status_pekerjaan\": \"Selesai\",\n            \"status_operasi\": \"Operasi\",\n            \"keterangan_operasi\": null,\n            \"data_filled_percentage\": \"92.31\",\n            \"kode_integrasi\": \"06.20.23130000001\",\n            \"aset_foto\": null,\n            \"aset_video\": null,\n            \"geojson\": null,\n            \"detail_sebelum_rehab\": null,\n            \"detail_item_rehab\": null,\n            \"media_lain\": null,\n            \"balai\": {\n                \"id\": 1,\n                \"nama\": \"BBWS BENGAWAN SOLO\"\n            },\n            \"images\": [],\n            \"wilayah_sungai\": {\n                \"id\": 17,\n                \"nama\": \"WS BENGAWAN SOLO\"\n            },\n            \"daerah_aliran_sungai\": {\n                \"id\": 981,\n                \"nama\": \"DAS BENGAWAN SOLO\"\n            },\n            \"provinsi\": {\n                \"id\": 13,\n                \"nama\": \"JAWA TENGAH\"\n            },\n            \"kota\": {\n                \"id\": 199,\n                \"nama\": \"KAB. WONOGIRI\"\n            },\n            \"kecamatan\": {\n                \"id\": 2855,\n                \"nama\": \"WURYANTORO\"\n            },\n            \"kelurahan\": {\n                \"id\": 35276,\n                \"nama\": \"MLOPOHARJO\"\n            },\n            \"files\": []\n        },\n        \"...........\"\n    ]\n}\n\n ```"
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Mata Air by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v2/private/mataAir/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "private", "mataAir", "1"]
+            },
+            "description": "### Deskripsi\n\nAPI untuk menampilkan detail data mata air berdasarkan ID.\n\n### Request\n\n```\nGET /api/v2/private/mataAir/{id}\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `limit` | `number` (optional) | total data displayed  <br>**(default 10)** |\n| `page` | `number` (optional) | the page to be displayed  <br>**(default 1)** |\n| `with_detail` | boolean (optional) | display detail  <br>**(default false)** |\n\n### Response\n\n``` json\n{\n    \"message\": \"success\",\n    \"total\": \"1\",\n    \"page\": {\n        \"current\": 1,\n        \"total\": 624,\n        \"limit\": 1\n    },\n    \"data\": [\n        {\n            \"id\": 1,\n            \"nama_objek\": \"Sub Kawasan Cluntang\",\n            \"kode_bmn\": null,\n            \"kewenangan\": null,\n            \"lintas_kewenangan\": null,\n            \"tahun_mulai_pembangunan\": \"2008\",\n            \"tahun_selesai_pembangunan\": \"2008\",\n            \"tagging_project\": null,\n            \"no_perpres\": null,\n            \"op_oleh\": null,\n            \"jenis_sistem\": null,\n            \"jenis_spam\": null,\n            \"tgl_operasi\": null,\n            \"nama_cat\": \"CAT EROMOKO\",\n            \"lat\": \"-7.906569\",\n            \"lng\": \"110.841667\",\n            \"manfaat_debit\": \"10\",\n            \"manfaat_jiwa\": \"3000\",\n            \"status_pekerjaan\": \"Selesai\",\n            \"status_operasi\": \"Operasi\",\n            \"keterangan_operasi\": null,\n            \"data_filled_percentage\": \"92.31\",\n            \"kode_integrasi\": \"06.20.23130000001\",\n            \"aset_foto\": null,\n            \"aset_video\": null,\n            \"geojson\": null,\n            \"detail_sebelum_rehab\": null,\n            \"detail_item_rehab\": null,\n            \"media_lain\": null,\n            \"balai\": {\n                \"id\": 1,\n                \"nama\": \"BBWS BENGAWAN SOLO\"\n            },\n            \"images\": [],\n            \"wilayah_sungai\": {\n                \"id\": 17,\n                \"nama\": \"WS BENGAWAN SOLO\"\n            },\n            \"daerah_aliran_sungai\": {\n                \"id\": 981,\n                \"nama\": \"DAS BENGAWAN SOLO\"\n            },\n            \"provinsi\": {\n                \"id\": 13,\n                \"nama\": \"JAWA TENGAH\"\n            },\n            \"kota\": {\n                \"id\": 199,\n                \"nama\": \"KAB. WONOGIRI\"\n            },\n            \"kecamatan\": {\n                \"id\": 2855,\n                \"nama\": \"WURYANTORO\"\n            },\n            \"kelurahan\": {\n                \"id\": 35276,\n                \"nama\": \"MLOPOHARJO\"\n            },\n            \"files\": []\n        },\n        \"...........\"\n    ]\n}\n\n ```"
+          },
+          "response": []
+        },
+        {
+          "name": "List PAH-ABSAH",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v2/private/penampunganAirHujan/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "private", "penampunganAirHujan", ""]
+            },
+            "description": "### Deskripsi\n\nAPI untuk menampilkan list data penampungan air hujan (PAH/ABSAH).\n\n### Request\n\n```\nGET /api/v2/private/penampunganAirHujan\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `limit` | `number` (optional) | total data displayed  <br>**(default 10)** |\n| `page` | `number` (optional) | the page to be displayed  <br>**(default 1)** |\n| `with_detail` | boolean (optional) | display detail  <br>**(default false)** |\n\n### Response\n\n``` json\n{\n    \"code\": 200,\n    \"status\": \"success\",\n    \"data\": [\n        {\n            \"id\": 729,\n            \"balai_id\": 14,\n            \"ws_id\": 106,\n            \"das_id\": 6689,\n            \"kode_integrasi\": \"06.22.10080001462\",\n            \"nama_objek\": \"ABSAH 35\",\n            \"status_operasi\": \"Operasi\",\n            \"verify_status\": \"verifikasi ulang\",\n            \"verify_note\": \"[{\\\"id\\\":\\\"msg_2041696349_0\\\",\\\"role\\\":\\\"verifikator\\\",\\\"kind\\\":\\\"message\\\",\\\"timestamp\\\":\\\"20/07/2026\\\",\\\"text\\\":\\\"Lengkapi dokumentasi\\\",\\\"attachments\\\":[]},{\\\"id\\\":\\\"msg_2041696348_1\\\",\\\"role\\\":\\\"verifikator\\\",\\\"kind\\\":\\\"message\\\",\\\"timestamp\\\":\\\"20/07/2026\\\",\\\"text\\\":\\\"Lengkapi dokumentasi\\\",\\\"attachments\\\":[]}]\",\n            \"verified_by\": 167,\n            \"verify_updated_at\": \"2026-07-20 18:27:16\",\n            \"keterangan_operasi\": \"baik\",\n            \"kode_bmn\": null,\n            \"created_at\": \"2023-07-25T03:46:01.895000Z\",\n            \"updated_at\": \"2026-07-20T11:27:16.773000Z\",\n            \"kelompok_data_dasar\": \"ABSAH\",\n            \"nama_sumber_air\": \"Air Hujan\",\n            \"nama_cat\": \"CAT METRO-KOTABUMI\",\n            \"status_pekerjaan\": \"Selesai\",\n            \"lat\": \"-4.858899\",\n            \"lng\": \"104.605715\",\n            \"data_filled_percentage\": \"100.00\",\n            \"nm_balai\": \"BBWS MESUJI SEKAMPUNG\",\n            \"nm_ws\": \"WS SEPUTIH-SEKAMPUNG\",\n            \"nm_das\": \"DAS SEKAMPUNG\",\n            \"nm_provinsi\": \"LAMPUNG\",\n            \"nm_kota\": \"KAB. LAMPUNG UTARA\",\n            \"nm_kecamatan\": \"BUKIT KEMUNING\",\n            \"nm_kelurahan\": \"TANJUNG WARAS\",\n            \"aset_foto\": null,\n            \"aset_video\": null,\n            \"geojson\": null,\n            \"detail_sebelum_rehab\": null,\n            \"detail_item_rehab\": null,\n            \"media_lain\": null,\n            \"detail\": {\n                \"_id\": \"64bf457981f39734da28bd1c\",\n                \"curah_hujan\": {\n                    \"sistem_pengambilan_air\": \"Pompa Dragon\",\n                    \"luas_atas_penangkap_hujan\": \"70\",\n                    \"rata_rata_tahunan\": \"-\",\n                    \"durasi_terlama_dalam_setahun\": \"5\"\n                },\n                \"teknis\": {\n                    \"tahun_pembuatan\": \"2022\",\n                    \"status_serah_terima_kelola\": \"Sudah\",\n                    \"aset\": {\n                        \"status_tanah\": \"Hibah\",\n                        \"luas_bangunan\": \"40\",\n                        \"jml_bangunan\": \"1\"\n                    },\n                    \"kelembagaan\": {\n                        \"nama\": \"-\",\n                        \"legalitas\": \"-\",\n                        \"tahun_berdiri\": \"-\",\n                        \"no_kontak\": \"-\"\n                    }\n                },\n                \"kondisi\": {\n                    \"saringan\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"reservoar\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"pompa\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"rumah_pompa\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"hidran_umum\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"pipa_saluran\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"tenaga_penggerak\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    }\n                },\n                \"info_lain\": {\n                    \"instansi_pembangunan\": \"BBWS Mesuji Sekampung\",\n                    \"status_pendanaan\": \"APBN\"\n                },\n                \"penampungan_air_hujan_id\": 729,\n                \"created_by\": 115,\n                \"updated_by\": 115,\n                \"updated_at\": \"2021-10-21T07:51:06.761000Z\",\n                \"created_at\": \"2021-10-21T07:51:06.761000Z\",\n                \"elevasi\": \"208\"\n            },\n            \"files\": []\n        },\n        \"...........\"\n    ]\n}\n\n ```"
+          },
+          "response": []
+        },
+        {
+          "name": "Detail PAH-ABSAH by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v2/private/penampunganAirHujan/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "private", "penampunganAirHujan", "1"]
+            },
+            "description": "### Deskripsi\n\nAPI untuk menampilkan detail data penampungan air hujan (PAH/ABSAH) berdasarkan ID.\n\n### Request\n\n```\nGET /api/v2/private/penampunganAirHujan/{id}\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `limit` | `number` (optional) | total data displayed  <br>**(default 10)** |\n| `page` | `number` (optional) | the page to be displayed  <br>**(default 1)** |\n| `with_detail` | boolean (optional) | display detail  <br>**(default false)** |\n\n### Response\n\n``` json\n{\n    \"code\": 200,\n    \"status\": \"success\",\n    \"data\": [\n        {\n            \"id\": 729,\n            \"balai_id\": 14,\n            \"ws_id\": 106,\n            \"das_id\": 6689,\n            \"kode_integrasi\": \"06.22.10080001462\",\n            \"nama_objek\": \"ABSAH 35\",\n            \"status_operasi\": \"Operasi\",\n            \"verify_status\": \"verifikasi ulang\",\n            \"verify_note\": \"[{\\\"id\\\":\\\"msg_2041696349_0\\\",\\\"role\\\":\\\"verifikator\\\",\\\"kind\\\":\\\"message\\\",\\\"timestamp\\\":\\\"20/07/2026\\\",\\\"text\\\":\\\"Lengkapi dokumentasi\\\",\\\"attachments\\\":[]},{\\\"id\\\":\\\"msg_2041696348_1\\\",\\\"role\\\":\\\"verifikator\\\",\\\"kind\\\":\\\"message\\\",\\\"timestamp\\\":\\\"20/07/2026\\\",\\\"text\\\":\\\"Lengkapi dokumentasi\\\",\\\"attachments\\\":[]}]\",\n            \"verified_by\": 167,\n            \"verify_updated_at\": \"2026-07-20 18:27:16\",\n            \"keterangan_operasi\": \"baik\",\n            \"kode_bmn\": null,\n            \"created_at\": \"2023-07-25T03:46:01.895000Z\",\n            \"updated_at\": \"2026-07-20T11:27:16.773000Z\",\n            \"kelompok_data_dasar\": \"ABSAH\",\n            \"nama_sumber_air\": \"Air Hujan\",\n            \"nama_cat\": \"CAT METRO-KOTABUMI\",\n            \"status_pekerjaan\": \"Selesai\",\n            \"lat\": \"-4.858899\",\n            \"lng\": \"104.605715\",\n            \"data_filled_percentage\": \"100.00\",\n            \"nm_balai\": \"BBWS MESUJI SEKAMPUNG\",\n            \"nm_ws\": \"WS SEPUTIH-SEKAMPUNG\",\n            \"nm_das\": \"DAS SEKAMPUNG\",\n            \"nm_provinsi\": \"LAMPUNG\",\n            \"nm_kota\": \"KAB. LAMPUNG UTARA\",\n            \"nm_kecamatan\": \"BUKIT KEMUNING\",\n            \"nm_kelurahan\": \"TANJUNG WARAS\",\n            \"aset_foto\": null,\n            \"aset_video\": null,\n            \"geojson\": null,\n            \"detail_sebelum_rehab\": null,\n            \"detail_item_rehab\": null,\n            \"media_lain\": null,\n            \"detail\": {\n                \"_id\": \"64bf457981f39734da28bd1c\",\n                \"curah_hujan\": {\n                    \"sistem_pengambilan_air\": \"Pompa Dragon\",\n                    \"luas_atas_penangkap_hujan\": \"70\",\n                    \"rata_rata_tahunan\": \"-\",\n                    \"durasi_terlama_dalam_setahun\": \"5\"\n                },\n                \"teknis\": {\n                    \"tahun_pembuatan\": \"2022\",\n                    \"status_serah_terima_kelola\": \"Sudah\",\n                    \"aset\": {\n                        \"status_tanah\": \"Hibah\",\n                        \"luas_bangunan\": \"40\",\n                        \"jml_bangunan\": \"1\"\n                    },\n                    \"kelembagaan\": {\n                        \"nama\": \"-\",\n                        \"legalitas\": \"-\",\n                        \"tahun_berdiri\": \"-\",\n                        \"no_kontak\": \"-\"\n                    }\n                },\n                \"kondisi\": {\n                    \"saringan\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"reservoar\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"pompa\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"rumah_pompa\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"hidran_umum\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"pipa_saluran\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    },\n                    \"tenaga_penggerak\": {\n                        \"kondisi\": \"Baik\",\n                        \"keterangan\": \"-\"\n                    }\n                },\n                \"info_lain\": {\n                    \"instansi_pembangunan\": \"BBWS Mesuji Sekampung\",\n                    \"status_pendanaan\": \"APBN\"\n                },\n                \"penampungan_air_hujan_id\": 729,\n                \"created_by\": 115,\n                \"updated_by\": 115,\n                \"updated_at\": \"2021-10-21T07:51:06.761000Z\",\n                \"created_at\": \"2021-10-21T07:51:06.761000Z\",\n                \"elevasi\": \"208\"\n            },\n            \"files\": []\n        },\n        \"...........\"\n    ]\n}\n\n ```"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Infrastruktur - v1",
+      "item": [
+        {
+          "name": "List Sumur - OLD",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"data\": {\r\n        \"skip\": 1000,\r\n        \"take\": 10,\r\n        \"requireTotalCount\": true,\r\n        \"select\": [\r\n            \"sumur.id\",\r\n            \"sumur.balai_id\",\r\n            \"sumur.ws_id\",\r\n            \"sumur.das_id\",\r\n            \"sumur.kodefikasi as kode_integrasi\",\r\n            \"sumur.nama_sumur_new as nama_sumur\",\r\n            \"sumur.nama_sumur as nama_sumur_old\",\r\n            \"sumur.kode_sumur\",\r\n            \"sumur.status_operasi\",\r\n            \"sumur.keterangan_operasi\",\r\n            \"sumur.fungsi_sumur\",\r\n            \"sumur.created_at\",\r\n            \"sumur.updated_at\",\r\n            \"sumur.nama_cat\",\r\n            \"sumur.lat\",\r\n            \"sumur.lng\",\r\n            \"sumur.manfaat_luas_di_awal\",\r\n            \"sumur.manfaat_luas_di_saat_ini\",\r\n            \"sumur.manfaat_jiwa\",\r\n            \"sumur.debit_awal as debit_optimum\",\r\n            \"sumur.debit_andalan as debit_pompa\",\r\n            \"sumur.debit_konservasi as debit_idle\",\r\n            \"sumur.dl_bk_prov_id\",\r\n            \"sumur.dl_bk_kota_id\",\r\n            \"sumur.dl_bk_kec_id\",\r\n            \"sumur.dl_bk_kel_id\",\r\n            \"sumur.dl_jiat_prov_id\",\r\n            \"sumur.dl_jiat_kota_id\",\r\n            \"sumur.dl_jiat_kec_id\",\r\n            \"sumur.dl_jiat_kel_id\",\r\n            \"sumur.data_filled_percentage\",\r\n            \"sumur.kode_bmn\",\r\n            \"sumur.kewenangan\",\r\n            \"sumur.lintas_kewenangan\",\r\n            \"sumur.tahun_mulai_pembangunan\",\r\n            \"sumur.tahun_selesai_pembangunan\",\r\n            \"sumur.status_pekerjaan\",\r\n            \"sumur.tagging_project\",\r\n            \"sumur.op_oleh\",\r\n            \"sumur.tgl_operasi\",\r\n            \"sumur.verify_status\"\r\n        ],\r\n        \"join\": [\r\n            {\r\n                \"on\": [\r\n                    \"master_balai.id\",\r\n                    \"=\",\r\n                    \"sumur.balai_id\"\r\n                ],\r\n                \"type\": \"join\",\r\n                \"table\": \"master_balai\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_balai.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_ws.id\",\r\n                    \"=\",\r\n                    \"sumur.ws_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_ws\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_ws.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_das.id\",\r\n                    \"=\",\r\n                    \"sumur.das_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_das\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_das.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"provinsi.id\",\r\n                    \"=\",\r\n                    \"sumur.provinsi_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"provinsi.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kota.id\",\r\n                    \"=\",\r\n                    \"sumur.kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kecamatan.id\",\r\n                    \"=\",\r\n                    \"sumur.kecamatan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kecamatan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kelurahan.id\",\r\n                    \"=\",\r\n                    \"sumur.kelurahan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kelurahan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_prov.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_bk_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi AS dl_bk_prov\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_prov.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kota.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_bk_kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota AS dl_bk_kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kec.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_bk_kec_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan AS dl_bk_kec\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kec.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kel.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_bk_kel_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan AS dl_bk_kel\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kel.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_prov.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_jiat_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi AS dl_jiat_prov\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_prov.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kota.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_jiat_kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota AS dl_jiat_kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kec.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_jiat_kec_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan AS dl_jiat_kec\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kec.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kel.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_jiat_kel_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan AS dl_jiat_kel\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kel.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            }\r\n        ],\r\n        \"addSelect\": [\r\n            \"master_balai.nama AS nm_balai\",\r\n            \"master_ws.nama AS nm_ws\",\r\n            \"master_das.nama AS nm_das\",\r\n            \"provinsi.nama AS nm_provinsi\",\r\n            \"kota.nama AS nm_kota\",\r\n            \"kecamatan.nama AS nm_kecamatan\",\r\n            \"kelurahan.nama AS nm_kelurahan\",\r\n            \"dl_bk_prov.nama AS dl_bk_nm_prov\",\r\n            \"dl_bk_kota.nama AS dl_bk_nm_kota\",\r\n            \"dl_bk_kec.nama AS dl_bk_nm_kec\",\r\n            \"dl_bk_kel.nama AS dl_bk_nm_kel\",\r\n            \"dl_jiat_prov.nama AS dl_jiat_nm_prov\",\r\n            \"dl_jiat_kota.nama AS dl_jiat_nm_kota\",\r\n            \"dl_jiat_kec.nama AS dl_jiat_nm_kec\",\r\n            \"dl_jiat_kel.nama AS dl_jiat_nm_kel\"\r\n        ],\r\n        \"with\": [\r\n            \"detail\",\r\n            \"images\"\r\n        ]\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/public/sumur/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "sumur", ""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Sumur by ID - OLD",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"data\": {\r\n        \"requireTotalCount\": true,\r\n        \"select\": [\r\n            \"sumur.id\",\r\n            \"sumur.balai_id\",\r\n            \"sumur.ws_id\",\r\n            \"sumur.das_id\",\r\n            \"sumur.kodefikasi as kode_integrasi\",\r\n            \"sumur.nama_sumur_new as nama_sumur\",\r\n            \"sumur.nama_sumur as nama_sumur_old\",\r\n            \"sumur.kode_sumur\",\r\n            \"sumur.status_operasi\",\r\n            \"sumur.keterangan_operasi\",\r\n            \"sumur.fungsi_sumur\",\r\n            \"sumur.created_at\",\r\n            \"sumur.updated_at\",\r\n            \"sumur.nama_cat\",\r\n            \"sumur.lat\",\r\n            \"sumur.lng\",\r\n            \"sumur.manfaat_luas_di_awal\",\r\n            \"sumur.manfaat_luas_di_saat_ini\",\r\n            \"sumur.manfaat_jiwa\",\r\n            \"sumur.debit_awal as debit_optimum\",\r\n            \"sumur.debit_andalan as debit_pompa\",\r\n            \"sumur.debit_konservasi as debit_idle\",\r\n            \"sumur.dl_bk_prov_id\",\r\n            \"sumur.dl_bk_kota_id\",\r\n            \"sumur.dl_bk_kec_id\",\r\n            \"sumur.dl_bk_kel_id\",\r\n            \"sumur.dl_jiat_prov_id\",\r\n            \"sumur.dl_jiat_kota_id\",\r\n            \"sumur.dl_jiat_kec_id\",\r\n            \"sumur.dl_jiat_kel_id\",\r\n            \"sumur.data_filled_percentage\",\r\n            \"sumur.kode_bmn\",\r\n            \"sumur.kewenangan\",\r\n            \"sumur.lintas_kewenangan\",\r\n            \"sumur.tahun_mulai_pembangunan\",\r\n            \"sumur.tahun_selesai_pembangunan\",\r\n            \"sumur.status_pekerjaan\",\r\n            \"sumur.tagging_project\",\r\n            \"sumur.op_oleh\",\r\n            \"sumur.tgl_operasi\",\r\n            \"sumur.verify_status\"\r\n        ],\r\n        \"join\": [\r\n            {\r\n                \"on\": [\r\n                    \"master_balai.id\",\r\n                    \"=\",\r\n                    \"sumur.balai_id\"\r\n                ],\r\n                \"type\": \"join\",\r\n                \"table\": \"master_balai\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_balai.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_ws.id\",\r\n                    \"=\",\r\n                    \"sumur.ws_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_ws\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_ws.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_das.id\",\r\n                    \"=\",\r\n                    \"sumur.das_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_das\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_das.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"provinsi.id\",\r\n                    \"=\",\r\n                    \"sumur.provinsi_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"provinsi.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kota.id\",\r\n                    \"=\",\r\n                    \"sumur.kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kecamatan.id\",\r\n                    \"=\",\r\n                    \"sumur.kecamatan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kecamatan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kelurahan.id\",\r\n                    \"=\",\r\n                    \"sumur.kelurahan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kelurahan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_prov.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_bk_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi AS dl_bk_prov\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_prov.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kota.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_bk_kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota AS dl_bk_kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kec.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_bk_kec_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan AS dl_bk_kec\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kec.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kel.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_bk_kel_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan AS dl_bk_kel\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kel.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_prov.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_jiat_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi AS dl_jiat_prov\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_prov.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kota.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_jiat_kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota AS dl_jiat_kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kec.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_jiat_kec_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan AS dl_jiat_kec\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kec.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kel.id\",\r\n                    \"=\",\r\n                    \"sumur.dl_jiat_kel_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan AS dl_jiat_kel\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kel.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            }\r\n        ],\r\n        \"addSelect\": [\r\n            \"master_balai.nama AS nm_balai\",\r\n            \"master_ws.nama AS nm_ws\",\r\n            \"master_das.nama AS nm_das\",\r\n            \"provinsi.nama AS nm_provinsi\",\r\n            \"kota.nama AS nm_kota\",\r\n            \"kecamatan.nama AS nm_kecamatan\",\r\n            \"kelurahan.nama AS nm_kelurahan\",\r\n            \"dl_bk_prov.nama AS dl_bk_nm_prov\",\r\n            \"dl_bk_kota.nama AS dl_bk_nm_kota\",\r\n            \"dl_bk_kec.nama AS dl_bk_nm_kec\",\r\n            \"dl_bk_kel.nama AS dl_bk_nm_kel\",\r\n            \"dl_jiat_prov.nama AS dl_jiat_nm_prov\",\r\n            \"dl_jiat_kota.nama AS dl_jiat_nm_kota\",\r\n            \"dl_jiat_kec.nama AS dl_jiat_nm_kec\",\r\n            \"dl_jiat_kel.nama AS dl_jiat_nm_kel\"\r\n        ],\r\n        \"with\": [\r\n            \"detail\",\r\n            \"images\"\r\n        ]\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/public/sumur/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "sumur", "1"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Mata Air - OLD",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"data\": {\r\n        \"skip\": 300,\r\n        \"take\": 10,\r\n        \"requireTotalCount\": true,\r\n        \"select\": [\r\n            \"mata_air.id\",\r\n            \"mata_air.balai_id\",\r\n            \"mata_air.ws_id\",\r\n            \"mata_air.das_id\",\r\n            \"mata_air.kodefikasi as kode_integrasi\",\r\n            \"mata_air.nama_objek\",\r\n            \"mata_air.status_operasi\",\r\n            \"mata_air.keterangan_operasi\",\r\n            \"mata_air.teknis_sistem_pengambilan_air\",\r\n            \"mata_air.created_at\",\r\n            \"mata_air.updated_at\",\r\n            \"mata_air.status_pekerjaan\",\r\n            \"mata_air.lat\",\r\n            \"mata_air.lng\",\r\n            \"mata_air.manfaat_jiwa\",\r\n            \"mata_air.manfaat_debit\",\r\n            \"mata_air.kelompok_data_dasar\",\r\n            \"mata_air.nama_sungai\",\r\n            \"mata_air.nama_sistem\",\r\n            \"mata_air.nama_cat\",\r\n            \"mata_air.dl_bk_prov_id\",\r\n            \"mata_air.dl_bk_kota_id\",\r\n            \"mata_air.dl_bk_kec_id\",\r\n            \"mata_air.dl_bk_kel_id\",\r\n            \"mata_air.dl_jiat_prov_id\",\r\n            \"mata_air.dl_jiat_kota_id\",\r\n            \"mata_air.dl_jiat_kec_id\",\r\n            \"mata_air.dl_jiat_kel_id\",\r\n            \"mata_air.data_filled_percentage\"\r\n        ],\r\n        \"join\": [\r\n            {\r\n                \"on\": [\r\n                    \"master_balai.id\",\r\n                    \"=\",\r\n                    \"mata_air.balai_id\"\r\n                ],\r\n                \"type\": \"join\",\r\n                \"table\": \"master_balai\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_balai.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_ws.id\",\r\n                    \"=\",\r\n                    \"mata_air.ws_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_ws\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_ws.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_das.id\",\r\n                    \"=\",\r\n                    \"mata_air.das_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_das\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_das.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"provinsi.id\",\r\n                    \"=\",\r\n                    \"mata_air.provinsi_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"provinsi.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kota.id\",\r\n                    \"=\",\r\n                    \"mata_air.kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kecamatan.id\",\r\n                    \"=\",\r\n                    \"mata_air.kecamatan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kecamatan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kelurahan.id\",\r\n                    \"=\",\r\n                    \"mata_air.kelurahan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kelurahan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_prov.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_bk_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi AS dl_bk_prov\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_prov.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kota.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_bk_kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota AS dl_bk_kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kec.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_bk_kec_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan AS dl_bk_kec\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kec.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kel.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_bk_kel_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan AS dl_bk_kel\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kel.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_prov.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_jiat_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi AS dl_jiat_prov\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_prov.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kota.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_jiat_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota AS dl_jiat_kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kec.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_jiat_kec_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan AS dl_jiat_kec\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kec.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kel.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_jiat_kel_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan AS dl_jiat_kel\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kel.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            }\r\n        ],\r\n        \"addSelect\": [\r\n            \"master_balai.nama AS nm_balai\",\r\n            \"master_ws.nama AS nm_ws\",\r\n            \"master_das.nama AS nm_das\",\r\n            \"provinsi.nama AS nm_provinsi\",\r\n            \"kota.nama AS nm_kota\",\r\n            \"kecamatan.nama AS nm_kecamatan\",\r\n            \"kelurahan.nama AS nm_kelurahan\",\r\n            \"dl_bk_prov.nama AS dl_bk_nm_prov\",\r\n            \"dl_bk_kota.nama AS dl_bk_nm_kota\",\r\n            \"dl_bk_kec.nama AS dl_bk_nm_kec\",\r\n            \"dl_bk_kel.nama AS dl_bk_nm_kel\",\r\n            \"dl_jiat_prov.nama AS dl_jiat_nm_prov\",\r\n            \"dl_jiat_kota.nama AS dl_jiat_nm_kota\",\r\n            \"dl_jiat_kec.nama AS dl_jiat_nm_kec\",\r\n            \"dl_jiat_kel.nama AS dl_jiat_nm_kel\"\r\n        ],\r\n        \"with\": [\r\n            \"detail\",\r\n            \"images\"\r\n        ]\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/public/mataAir",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "mataAir"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Mata Air by ID - OLD",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"data\": {\r\n        \"requireTotalCount\": true,\r\n        \"select\": [\r\n            \"mata_air.id\",\r\n            \"mata_air.balai_id\",\r\n            \"mata_air.ws_id\",\r\n            \"mata_air.das_id\",\r\n            \"mata_air.kodefikasi as kode_integrasi\",\r\n            \"mata_air.nama_objek\",\r\n            \"mata_air.status_operasi\",\r\n            \"mata_air.keterangan_operasi\",\r\n            \"mata_air.teknis_sistem_pengambilan_air\",\r\n            \"mata_air.created_at\",\r\n            \"mata_air.updated_at\",\r\n            \"mata_air.status_pekerjaan\",\r\n            \"mata_air.lat\",\r\n            \"mata_air.lng\",\r\n            \"mata_air.manfaat_jiwa\",\r\n            \"mata_air.manfaat_debit\",\r\n            \"mata_air.kelompok_data_dasar\",\r\n            \"mata_air.nama_sungai\",\r\n            \"mata_air.nama_sistem\",\r\n            \"mata_air.nama_cat\",\r\n            \"mata_air.dl_bk_prov_id\",\r\n            \"mata_air.dl_bk_kota_id\",\r\n            \"mata_air.dl_bk_kec_id\",\r\n            \"mata_air.dl_bk_kel_id\",\r\n            \"mata_air.dl_jiat_prov_id\",\r\n            \"mata_air.dl_jiat_kota_id\",\r\n            \"mata_air.dl_jiat_kec_id\",\r\n            \"mata_air.dl_jiat_kel_id\",\r\n            \"mata_air.data_filled_percentage\"\r\n        ],\r\n        \"join\": [\r\n            {\r\n                \"on\": [\r\n                    \"master_balai.id\",\r\n                    \"=\",\r\n                    \"mata_air.balai_id\"\r\n                ],\r\n                \"type\": \"join\",\r\n                \"table\": \"master_balai\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_balai.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_ws.id\",\r\n                    \"=\",\r\n                    \"mata_air.ws_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_ws\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_ws.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_das.id\",\r\n                    \"=\",\r\n                    \"mata_air.das_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_das\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_das.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"provinsi.id\",\r\n                    \"=\",\r\n                    \"mata_air.provinsi_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"provinsi.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kota.id\",\r\n                    \"=\",\r\n                    \"mata_air.kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kecamatan.id\",\r\n                    \"=\",\r\n                    \"mata_air.kecamatan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kecamatan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kelurahan.id\",\r\n                    \"=\",\r\n                    \"mata_air.kelurahan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kelurahan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_prov.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_bk_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi AS dl_bk_prov\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_prov.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kota.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_bk_kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota AS dl_bk_kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kec.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_bk_kec_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan AS dl_bk_kec\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kec.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_bk_kel.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_bk_kel_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan AS dl_bk_kel\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_bk_kel.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_prov.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_jiat_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi AS dl_jiat_prov\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_prov.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kota.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_jiat_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota AS dl_jiat_kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kec.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_jiat_kec_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan AS dl_jiat_kec\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kec.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_jiat_kel.id\",\r\n                    \"=\",\r\n                    \"mata_air.dl_jiat_kel_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan AS dl_jiat_kel\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_jiat_kel.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            }\r\n        ],\r\n        \"addSelect\": [\r\n            \"master_balai.nama AS nm_balai\",\r\n            \"master_ws.nama AS nm_ws\",\r\n            \"master_das.nama AS nm_das\",\r\n            \"provinsi.nama AS nm_provinsi\",\r\n            \"kota.nama AS nm_kota\",\r\n            \"kecamatan.nama AS nm_kecamatan\",\r\n            \"kelurahan.nama AS nm_kelurahan\",\r\n            \"dl_bk_prov.nama AS dl_bk_nm_prov\",\r\n            \"dl_bk_kota.nama AS dl_bk_nm_kota\",\r\n            \"dl_bk_kec.nama AS dl_bk_nm_kec\",\r\n            \"dl_bk_kel.nama AS dl_bk_nm_kel\",\r\n            \"dl_jiat_prov.nama AS dl_jiat_nm_prov\",\r\n            \"dl_jiat_kota.nama AS dl_jiat_nm_kota\",\r\n            \"dl_jiat_kec.nama AS dl_jiat_nm_kec\",\r\n            \"dl_jiat_kel.nama AS dl_jiat_nm_kel\"\r\n        ],\r\n        \"with\": [\r\n            \"detail\",\r\n            \"images\"\r\n        ]\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/public/mataAir/100",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "mataAir", "100"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List PAH-ABSAH - OLD",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"data\": {\r\n        \"requireTotalCount\": true,\r\n        \"skip\": 100,\r\n        \"take\": 10,\r\n        \"select\": [\r\n            \"pah.id\",\r\n            \"pah.balai_id\",\r\n            \"pah.ws_id\",\r\n            \"pah.das_id\",\r\n            \"pah.kodefikasi as kode_integrasi\",\r\n            \"pah.nama_objek\",\r\n            \"pah.status_operasi\",\r\n            \"pah.keterangan_operasi\",\r\n            \"pah.created_at\",\r\n            \"pah.updated_at\",\r\n            \"pah.kelompok_data_dasar\",\r\n            \"pah.nama_sumber_air\",\r\n            \"pah.nama_objek\",\r\n            \"pah.nama_cat\",\r\n            \"pah.status_pekerjaan\",\r\n            \"pah.lat\",\r\n            \"pah.lng\",\r\n            \"pah.data_filled_percentage\",\r\n            \"pah.kode_bmn\",\r\n            \"pah.kewenangan\",\r\n            \"pah.lintas_kewenangan\",\r\n            \"pah.tahun_mulai_pembangunan\",\r\n            \"pah.tahun_selesai_pembangunan\",\r\n            \"pah.status_pekerjaan\",\r\n            \"pah.tagging_project\",\r\n            \"pah.op_oleh\",\r\n            \"pah.tgl_operasi\"\r\n        ],\r\n        \"join\": [\r\n            {\r\n                \"on\": [\r\n                    \"master_balai.id\",\r\n                    \"=\",\r\n                    \"pah.balai_id\"\r\n                ],\r\n                \"type\": \"join\",\r\n                \"table\": \"master_balai\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_balai.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_ws.id\",\r\n                    \"=\",\r\n                    \"pah.ws_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_ws\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_ws.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_das.id\",\r\n                    \"=\",\r\n                    \"pah.das_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_das\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_das.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"provinsi.id\",\r\n                    \"=\",\r\n                    \"pah.provinsi_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"provinsi.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kota.id\",\r\n                    \"=\",\r\n                    \"pah.kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kecamatan.id\",\r\n                    \"=\",\r\n                    \"pah.kecamatan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kecamatan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kelurahan.id\",\r\n                    \"=\",\r\n                    \"pah.kelurahan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kelurahan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            }\r\n        ],\r\n        \"addSelect\": [\r\n            \"master_balai.nama AS nm_balai\",\r\n            \"master_ws.nama AS nm_ws\",\r\n            \"master_das.nama AS nm_das\",\r\n            \"provinsi.nama AS nm_provinsi\",\r\n            \"kota.nama AS nm_kota\",\r\n            \"kecamatan.nama AS nm_kecamatan\",\r\n            \"kelurahan.nama AS nm_kelurahan\"\r\n        ],\r\n        \"with\": [\r\n            \"detail\",\r\n            \"images\"\r\n        ]\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/public/penampunganAirHujan",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "penampunganAirHujan"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List PAH-ABSAH by ID - OLD",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"data\": {\r\n        \"requireTotalCount\": true,\r\n        \"select\": [\r\n            \"pah.id\",\r\n            \"pah.balai_id\",\r\n            \"pah.ws_id\",\r\n            \"pah.das_id\",\r\n            \"pah.kodefikasi as kode_integrasi\",\r\n            \"pah.nama_objek\",\r\n            \"pah.status_operasi\",\r\n            \"pah.keterangan_operasi\",\r\n            \"pah.created_at\",\r\n            \"pah.updated_at\",\r\n            \"pah.kelompok_data_dasar\",\r\n            \"pah.nama_sumber_air\",\r\n            \"pah.nama_objek\",\r\n            \"pah.nama_cat\",\r\n            \"pah.status_pekerjaan\",\r\n            \"pah.lat\",\r\n            \"pah.lng\",\r\n            \"pah.data_filled_percentage\",\r\n            \"pah.kode_bmn\",\r\n            \"pah.kewenangan\",\r\n            \"pah.lintas_kewenangan\",\r\n            \"pah.tahun_mulai_pembangunan\",\r\n            \"pah.tahun_selesai_pembangunan\",\r\n            \"pah.status_pekerjaan\",\r\n            \"pah.tagging_project\",\r\n            \"pah.op_oleh\",\r\n            \"pah.tgl_operasi\"\r\n        ],\r\n        \"join\": [\r\n            {\r\n                \"on\": [\r\n                    \"master_balai.id\",\r\n                    \"=\",\r\n                    \"pah.balai_id\"\r\n                ],\r\n                \"type\": \"join\",\r\n                \"table\": \"master_balai\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_balai.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_ws.id\",\r\n                    \"=\",\r\n                    \"pah.ws_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_ws\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_ws.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_das.id\",\r\n                    \"=\",\r\n                    \"pah.das_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_das\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_das.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"provinsi.id\",\r\n                    \"=\",\r\n                    \"pah.provinsi_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"provinsi.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kota.id\",\r\n                    \"=\",\r\n                    \"pah.kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kecamatan.id\",\r\n                    \"=\",\r\n                    \"pah.kecamatan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kecamatan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kelurahan.id\",\r\n                    \"=\",\r\n                    \"pah.kelurahan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kelurahan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            }\r\n        ],\r\n        \"addSelect\": [\r\n            \"master_balai.nama AS nm_balai\",\r\n            \"master_ws.nama AS nm_ws\",\r\n            \"master_das.nama AS nm_das\",\r\n            \"provinsi.nama AS nm_provinsi\",\r\n            \"kota.nama AS nm_kota\",\r\n            \"kecamatan.nama AS nm_kecamatan\",\r\n            \"kelurahan.nama AS nm_kelurahan\"\r\n        ],\r\n        \"with\": [\r\n            \"detail\",\r\n            \"images\"\r\n        ]\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/public/penampunganAirHujan/125",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "penampunganAirHujan", "125"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Intake Sungai - OLD",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"data\": {\r\n        \"requireTotalCount\": true,\r\n        \"skip\": 500,\r\n        \"take\": 10,\r\n        \"select\": [\r\n            \"sungai.id\",\r\n            \"sungai.balai_id\",\r\n            \"sungai.ws_id\",\r\n            \"sungai.das_id\",\r\n            \"sungai.kodefikasi as kode_integrasi\",\r\n            \"sungai.nama_objek\",\r\n            \"sungai.wrdc_sungai_id\",\r\n            \"sungai.wrdc_sungai_name\",\r\n            \"sungai.wrdc_sungai_ordo\",\r\n            \"sungai.wrdc_sungai_distance\",\r\n            \"sungai.wrdc_updated_at\",\r\n            \"sungai.manfaat_jiwa\",\r\n            \"sungai.manfaat_debit\",\r\n            \"sungai.status_operasi\",\r\n            \"sungai.keterangan_operasi\",\r\n            \"sungai.created_at\",\r\n            \"sungai.updated_at\",\r\n            \"sungai.kelompok_data_dasar\",\r\n            \"sungai.nama_sungai\",\r\n            \"sungai.nama_sistem\",\r\n            \"sungai.tahun_pengadaan\",\r\n            \"sungai.jenis_intake\",\r\n            \"sungai.status_pekerjaan\",\r\n            \"sungai.lat\",\r\n            \"sungai.lng\",\r\n            \"sungai.dl_prov_id\",\r\n            \"sungai.dl_kota_id\",\r\n            \"sungai.dl_kec_id\",\r\n            \"sungai.dl_kel_id\",\r\n            \"sungai.data_filled_percentage\"\r\n        ],\r\n        \"join\": [\r\n            {\r\n                \"on\": [\r\n                    \"master_balai.id\",\r\n                    \"=\",\r\n                    \"sungai.balai_id\"\r\n                ],\r\n                \"type\": \"join\",\r\n                \"table\": \"master_balai\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_balai.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_ws.id\",\r\n                    \"=\",\r\n                    \"sungai.ws_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_ws\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_ws.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_das.id\",\r\n                    \"=\",\r\n                    \"sungai.das_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_das\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_das.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"provinsi.id\",\r\n                    \"=\",\r\n                    \"sungai.provinsi_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"provinsi.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kota.id\",\r\n                    \"=\",\r\n                    \"sungai.kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kecamatan.id\",\r\n                    \"=\",\r\n                    \"sungai.kecamatan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kecamatan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kelurahan.id\",\r\n                    \"=\",\r\n                    \"sungai.kelurahan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kelurahan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_prov.id\",\r\n                    \"=\",\r\n                    \"sungai.dl_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi AS dl_prov\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_prov.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_kota.id\",\r\n                    \"=\",\r\n                    \"sungai.dl_kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota AS dl_kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_kec.id\",\r\n                    \"=\",\r\n                    \"sungai.dl_kec_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan AS dl_kec\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_kec.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_kel.id\",\r\n                    \"=\",\r\n                    \"sungai.dl_kel_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan AS dl_kel\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_kel.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            }\r\n        ],\r\n        \"addSelect\": [\r\n            \"master_balai.nama AS nm_balai\",\r\n            \"master_ws.nama AS nm_ws\",\r\n            \"master_das.nama AS nm_das\",\r\n            \"provinsi.nama AS nm_provinsi\",\r\n            \"kota.nama AS nm_kota\",\r\n            \"kecamatan.nama AS nm_kecamatan\",\r\n            \"kelurahan.nama AS nm_kelurahan\",\r\n            \"dl_prov.nama AS dl_nm_prov\",\r\n            \"dl_kota.nama AS dl_nm_kota\",\r\n            \"dl_kec.nama AS dl_nm_kec\",\r\n            \"dl_kel.nama AS dl_nm_kel\"\r\n        ],\r\n        \"with\": [\r\n            \"detail\",\r\n            \"images\"\r\n        ]\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/public/sungai",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "sungai"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Intake Sungai by ID - OLD",
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"data\": {\r\n        \"requireTotalCount\": true,\r\n        \"select\": [\r\n            \"sungai.id\",\r\n            \"sungai.balai_id\",\r\n            \"sungai.ws_id\",\r\n            \"sungai.das_id\",\r\n            \"sungai.kodefikasi as kode_integrasi\",\r\n            \"sungai.nama_objek\",\r\n            \"sungai.wrdc_sungai_id\",\r\n            \"sungai.wrdc_sungai_name\",\r\n            \"sungai.wrdc_sungai_ordo\",\r\n            \"sungai.wrdc_sungai_distance\",\r\n            \"sungai.wrdc_updated_at\",\r\n            \"sungai.manfaat_jiwa\",\r\n            \"sungai.manfaat_debit\",\r\n            \"sungai.status_operasi\",\r\n            \"sungai.keterangan_operasi\",\r\n            \"sungai.created_at\",\r\n            \"sungai.updated_at\",\r\n            \"sungai.kelompok_data_dasar\",\r\n            \"sungai.nama_sungai\",\r\n            \"sungai.nama_sistem\",\r\n            \"sungai.tahun_pengadaan\",\r\n            \"sungai.jenis_intake\",\r\n            \"sungai.status_pekerjaan\",\r\n            \"sungai.lat\",\r\n            \"sungai.lng\",\r\n            \"sungai.dl_prov_id\",\r\n            \"sungai.dl_kota_id\",\r\n            \"sungai.dl_kec_id\",\r\n            \"sungai.dl_kel_id\",\r\n            \"sungai.data_filled_percentage\"\r\n        ],\r\n        \"join\": [\r\n            {\r\n                \"on\": [\r\n                    \"master_balai.id\",\r\n                    \"=\",\r\n                    \"sungai.balai_id\"\r\n                ],\r\n                \"type\": \"join\",\r\n                \"table\": \"master_balai\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_balai.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_ws.id\",\r\n                    \"=\",\r\n                    \"sungai.ws_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_ws\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_ws.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"master_das.id\",\r\n                    \"=\",\r\n                    \"sungai.das_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"master_das\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"master_das.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"provinsi.id\",\r\n                    \"=\",\r\n                    \"sungai.provinsi_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"provinsi.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kota.id\",\r\n                    \"=\",\r\n                    \"sungai.kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kecamatan.id\",\r\n                    \"=\",\r\n                    \"sungai.kecamatan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kecamatan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"kelurahan.id\",\r\n                    \"=\",\r\n                    \"sungai.kelurahan_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"kelurahan.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_prov.id\",\r\n                    \"=\",\r\n                    \"sungai.dl_prov_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"provinsi AS dl_prov\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_prov.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_kota.id\",\r\n                    \"=\",\r\n                    \"sungai.dl_kota_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kota AS dl_kota\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_kota.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_kec.id\",\r\n                    \"=\",\r\n                    \"sungai.dl_kec_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kecamatan AS dl_kec\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_kec.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            },\r\n            {\r\n                \"on\": [\r\n                    \"dl_kel.id\",\r\n                    \"=\",\r\n                    \"sungai.dl_kel_id\"\r\n                ],\r\n                \"type\": \"leftJoin\",\r\n                \"table\": \"kelurahan AS dl_kel\",\r\n                \"clousure\": {\r\n                    \"where\": [\r\n                        \"dl_kel.deleted_at\",\r\n                        \"isnull\",\r\n                        null\r\n                    ]\r\n                }\r\n            }\r\n        ],\r\n        \"addSelect\": [\r\n            \"master_balai.nama AS nm_balai\",\r\n            \"master_ws.nama AS nm_ws\",\r\n            \"master_das.nama AS nm_das\",\r\n            \"provinsi.nama AS nm_provinsi\",\r\n            \"kota.nama AS nm_kota\",\r\n            \"kecamatan.nama AS nm_kecamatan\",\r\n            \"kelurahan.nama AS nm_kelurahan\",\r\n            \"dl_prov.nama AS dl_nm_prov\",\r\n            \"dl_kota.nama AS dl_nm_kota\",\r\n            \"dl_kec.nama AS dl_nm_kec\",\r\n            \"dl_kel.nama AS dl_nm_kel\"\r\n        ],\r\n        \"with\": [\r\n            \"detail\",\r\n            \"images\"\r\n        ]\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/public/sungai/145",
+              "host": ["{{base_url}}"],
+              "path": ["api", "public", "sungai", "145"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "AWLR",
+      "item": [
+        {
+          "name": "List AWLR",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/telemetry",
+              "host": ["{{base_url}}"],
+              "path": ["api", "telemetry"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Detail AWLR by ID",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "deviceId",
+                  "value": "1",
+                  "type": "text",
+                  "uuid": "1daaf982-11e4-4724-9517-b4610507d71d"
+                },
+                {
+                  "key": "timeRange",
+                  "value": "1month",
+                  "type": "text",
+                  "uuid": "9219b677-3b7d-483d-b466-db77f28379b3"
+                },
+                {
+                  "key": "interval",
+                  "value": "raw",
+                  "type": "text",
+                  "uuid": "4c0a6781-4e09-4394-8a0a-70a8235f3fb0"
+                },
+                {
+                  "key": "customStart",
+                  "value": "",
+                  "type": "text",
+                  "uuid": "f1869a9d-973d-49eb-807b-a91f2e86c731"
+                },
+                {
+                  "key": "customEnd",
+                  "value": "",
+                  "type": "text",
+                  "uuid": "4ade4d87-5bc7-4296-9796-6f6b6cec93e0"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/telemetry",
+              "host": ["{{base_url}}"],
+              "path": ["api", "telemetry"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Activity",
+      "item": [
+        {
+          "name": "Kinerja Infrastruktur Balai",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v2/public/balai/performance",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "public", "balai", "performance"]
+            },
+            "description": "### Deskripsi\n\nAPI untuk menampilkan data kinerja balai per infrastruktur.\n\n### Request\n\n```\nGET /api/v2/public/balai/performance/{nama_infrastrukture}\n\n ```\n\n### Parameter\n\n| Attribute | Type | Description |\n| --- | --- | --- |\n| nama_infrastrukture | required | nama infrastruktur yang akan dicari datanya  <br>available : sungai, pah, air-tanah, sumur |\n\n### Response\n\n``` json\n{\n    \"status\": \"success\",\n    \"infrastructure\": \"sungai\",\n    \"last_update\": \"2024-09-26 15:55:36\",\n    \"data\": [\n        {\n            \"balai_id\": \"3\",\n            \"balai_name\": \"BBWS CIDANAU CIUJUNG CIDURIAN\",\n            \"performance\": \"100%\"\n        },\n        {\n            \"balai_id\": \"7\",\n            \"balai_name\": \"BBWS CITARUM\",\n            \"performance\": \"100%\"\n        },\n        {\n            \"balai_id\": \"27\",\n            \"balai_name\": \"BWS SUMATERA III\",\n            \"performance\": \"100%\"\n        },\n        ..............\n    ]\n}\n\n ```"
+          },
+          "response": []
+        },
+        {
+          "name": "Kinerja Infrastruktur Balai  Per Infra",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v2/public/balai/performance/sumur",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "public", "balai", "performance", "sumur"]
+            },
+            "description": "### Deskripsi\n\nAPI untuk menampilkan data kinerja balai per infrastruktur.\n\n### Request\n\n```\nGET /api/v2/public/balai/performance/{nama_infrastrukture}\n\n ```\n\n### Parameter\n\n| Attribute | Type | Description |\n| --- | --- | --- |\n| nama_infrastrukture | required | nama infrastruktur yang akan dicari datanya  <br>available : sungai, pah, air-tanah, sumur |\n\n### Response\n\n``` json\n{\n    \"status\": \"success\",\n    \"infrastructure\": \"sungai\",\n    \"last_update\": \"2024-09-26 15:55:36\",\n    \"data\": [\n        {\n            \"balai_id\": \"3\",\n            \"balai_name\": \"BBWS CIDANAU CIUJUNG CIDURIAN\",\n            \"performance\": \"100%\"\n        },\n        {\n            \"balai_id\": \"7\",\n            \"balai_name\": \"BBWS CITARUM\",\n            \"performance\": \"100%\"\n        },\n        {\n            \"balai_id\": \"27\",\n            \"balai_name\": \"BWS SUMATERA III\",\n            \"performance\": \"100%\"\n        },\n        ..............\n    ]\n}\n\n ```"
+          },
+          "response": []
+        },
+        {
+          "name": "Activity Monthly",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v2/public/balai/activity/monthly",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "public", "balai", "activity", "monthly"]
+            },
+            "description": "### Deskripsi\n\nAPI menampilkan data aktifitas balai perbulan.\n\n### Request\n\n```\nGET /api/v2/public/balai/activity/monthly/{month}/{year}\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| month | integer (optional) | Bulan dengan format 01 - 12 |\n| year | integer (optional) | tahun |\n\n### Response\n\n``` json\n{\n    \"status\": \"success\",\n    \"date_from\": \"2025-07-01 00:00:00\",\n    \"date_end\": \"2025-07-31 23:59:59\",\n    \"data\": [\n        {\n            \"id\": 1,\n            \"name\": \"BBWS BENGAWAN SOLO\",\n            \"total\": 0\n        },\n        {\n            \"id\": 2,\n            \"name\": \"BBWS BRANTAS\",\n            \"total\": 0\n        },\n        {\n            \"id\": 3,\n            \"name\": \"BBWS CIDANAU CIUJUNG CIDURIAN\",\n            \"total\": 0\n        },\n        {\n            \"id\": 4,\n            \"name\": \"BBWS CILIWUNG CISADANE\",\n            \"total\": 0\n        },\n        {\n            \"id\": 5,\n            \"name\": \"BBWS CIMANUK CISANGGARUNG\",\n            \"total\": 0\n        },\n        ....................\n    ]\n}\n\n ```"
+          },
+          "response": []
+        },
+        {
+          "name": "Activity Weekly",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v2/public/balai/activity/weekly",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "public", "balai", "activity", "weekly"]
+            },
+            "description": "### Deskripsi\n\nAPI menampilkan data aktifitas balai perminggu"
+          },
+          "response": []
+        },
+        {
+          "name": "Activity Daily",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v2/public/balai/activity/daily",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v2", "public", "balai", "activity", "daily"]
+            },
+            "description": "### Deskripsi\n\nAPI menampilkan data aktifitas balai perhari."
+          },
+          "response": []
+        },
+        {
+          "name": "Activity Custom Date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v2/public/balai/activity/custom-range?start_date=2025-01-01&end_date=2025-06-01",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api",
+                "v2",
+                "public",
+                "balai",
+                "activity",
+                "custom-range"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "2025-01-01"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2025-06-01"
+                }
+              ]
+            },
+            "description": "### Deskripsi\n\nAPI menampilkan data aktifitas balai perhari."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Intake Sungai by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{host_url}}/api/v2/public/sungai/53",
+          "host": ["{{host_url}}"],
+          "path": ["api", "v2", "public", "sungai", "53"]
+        },
+        "description": "### Deskripsi\n\nAPI untuk menampilkan data sungai berdasarkan ID sungai.\n\n### Request\n\n```\nGET /api/v2/sungai/{sungai_id}\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `with_detail` | boolean (optional) | display detai sungai  <br>**(default false)** |\n\nExample Response:\n\n``` json\n{\n    \"id\": 1,\n    \"kodefikasi\": \"06.23.23150000734\",\n    \"kelompok_data_dasar\": \"Sungai\",\n    \"nama_sungai\": \"Grindulu\",\n    \"nama_sistem\": \"SPAB Intake pacitan\",\n    \"nama_objek\": \"Intake 20 lt/det dan pipa transmisi dia 250 mm 200M.\",\n    \"nama_sumber_air\": null,\n    \"nama_cat\": null,\n    \"jenis_intake\": \"Free Intake\",\n    \"tahun_pengadaan\": \"2009\",\n    \"lat\": \"-8.188979\",\n    \"lng\": \"111.129825\",\n    \"manfaat_debit\": \"20\",\n    \"manfaat_jiwa\": \"3000\",\n    \"status_pekerjaan\": \"Selesai\",\n    \"status_operasi\": \"Operasi\",\n    \"kondisi_inf\": null,\n    \"dl_prov_id\": 15,\n    \"dl_kota_id\": 228,\n    \"dl_kec_id\": 3277,\n    \"dl_kel_id\": 40666,\n    \"balai\": {\n        \"id\": 1,\n        \"nama\": \"BBWS BENGAWAN SOLO\"\n    },\n    \"images\": [\n        {\n            \"sungai_id\": 1,\n            \"filename\": \"27f2f81e7219039aa52be8df992ae51b.jpg\",\n            \"fileUrlPath\": null,\n            \"fileMeta\": null\n        }\n    ],\n    \"wilayah_sungai\": {\n        \"id\": 17,\n        \"nama\": \"WS BENGAWAN SOLO\"\n    },\n    \"daerah_aliran_sungai\": {\n        \"id\": 952,\n        \"nama\": \"DAS GRINDULU\"\n    },\n    \"provinsi\": {\n        \"id\": 15,\n        \"nama\": \"JAWA TIMUR\"\n    },\n    \"kota\": {\n        \"id\": 228,\n        \"nama\": \"KAB. PACITAN\"\n    },\n    \"kecamatan\": {\n        \"id\": 3277,\n        \"nama\": \"PACITAN\"\n    },\n    \"kelurahan\": {\n        \"id\": 40666,\n        \"nama\": \"PURWOREJO\"\n    }\n}\n\n ```"
+      },
+      "response": []
+    },
+    {
+      "name": "Intake Sungai List",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{host_url}}/api/v2/public/sungai",
+          "host": ["{{host_url}}"],
+          "path": ["api", "v2", "public", "sungai"]
+        },
+        "description": "### Deskripsi\n\nAPI untuk menampilkan list data sungai.\n\n### Request\n\n```\nGET /api/v2/sungai\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `limit` | `number` (optional) | total data displayed  <br>**(default 10)** |\n| `page` | `number` (optional) | the page to be displayed  <br>**(default 1)** |\n| `with_detail` | boolean (optional) | display detai sungai  <br>**(default false)** |\n\n### Response\n\n``` json\n{\n    \"message\": \"success\",\n    \"total\": \"2\",\n    \"page\": {\n        \"current\": 1,\n        \"total\": 389,\n        \"limit\": 2\n    },\n    \"data\": [\n        {\n            \"id\": 1,\n            \"kodefikasi\": \"06.23.23150000734\",\n            \"kelompok_data_dasar\": \"Sungai\",\n            \"nama_sungai\": \"Grindulu\",\n            \"nama_sistem\": \"SPAB Intake pacitan\",\n            \"nama_objek\": \"Intake 20 lt/det dan pipa transmisi dia 250 mm 200M.\",\n            \"nama_sumber_air\": null,\n            \"nama_cat\": null,\n            \"jenis_intake\": \"Free Intake\",\n            \"tahun_pengadaan\": \"2009\",\n            \"lat\": \"-8.188979\",\n            \"lng\": \"111.129825\",\n            \"manfaat_debit\": \"20\",\n            \"manfaat_jiwa\": \"3000\",\n            \"status_pekerjaan\": \"Selesai\",\n            \"status_operasi\": \"Operasi\",\n            \"kondisi_inf\": null,\n            \"dl_prov_id\": 15,\n            \"dl_kota_id\": 228,\n            \"dl_kec_id\": 3277,\n            \"dl_kel_id\": 40666,\n            \"balai\": {\n                \"id\": 1,\n                \"nama\": \"BBWS BENGAWAN SOLO\"\n            },\n            \"images\": [\n                {\n                    \"sungai_id\": 1,\n                    \"filename\": \"27f2f81e7219039aa52be8df992ae51b.jpg\",\n                    \"fileUrlPath\": null,\n                    \"fileMeta\": null\n                }\n            ],\n            \"wilayah_sungai\": {\n                \"id\": 17,\n                \"nama\": \"WS BENGAWAN SOLO\"\n            },\n            \"daerah_aliran_sungai\": {\n                \"id\": 952,\n                \"nama\": \"DAS GRINDULU\"\n            },\n            \"provinsi\": {\n                \"id\": 15,\n                \"nama\": \"JAWA TIMUR\"\n            },\n            \"kota\": {\n                \"id\": 228,\n                \"nama\": \"KAB. PACITAN\"\n            },\n            \"kecamatan\": {\n                \"id\": 3277,\n                \"nama\": \"PACITAN\"\n            },\n            \"kelurahan\": {\n                \"id\": 40666,\n                \"nama\": \"PURWOREJO\"\n            }\n        },\n        ...........\n    ]\n}\n\n ```"
+      },
+      "response": []
+    },
+    {
+      "name": "Sumur by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{host_url}}/api/v2/public/sumur/8333",
+          "host": ["{{host_url}}"],
+          "path": ["api", "v2", "public", "sumur", "8333"]
+        },
+        "description": "### Deskripsi\n\nAPI untuk menampilkan list data sungai.\n\n### Request\n\n```\nGET /api/v2/sungai\n\n ```\n\n### Parameter\n\n| **Attribute** | **Type** | **Description** |\n| --- | --- | --- |\n| `limit` | `number` (optional) | total data displayed  <br>**(default 10)** |\n| `page` | `number` (optional) | the page to be displayed  <br>**(default 1)** |\n| `with_detail` | boolean (optional) | display detai sungai  <br>**(default false)** |\n\n### Response\n\n``` json\n{\n    \"message\": \"success\",\n    \"total\": \"2\",\n    \"page\": {\n        \"current\": 1,\n        \"total\": 389,\n        \"limit\": 2\n    },\n    \"data\": [\n        {\n            \"id\": 1,\n            \"kodefikasi\": \"06.23.23150000734\",\n            \"kelompok_data_dasar\": \"Sungai\",\n            \"nama_sungai\": \"Grindulu\",\n            \"nama_sistem\": \"SPAB Intake pacitan\",\n            \"nama_objek\": \"Intake 20 lt/det dan pipa transmisi dia 250 mm 200M.\",\n            \"nama_sumber_air\": null,\n            \"nama_cat\": null,\n            \"jenis_intake\": \"Free Intake\",\n            \"tahun_pengadaan\": \"2009\",\n            \"lat\": \"-8.188979\",\n            \"lng\": \"111.129825\",\n            \"manfaat_debit\": \"20\",\n            \"manfaat_jiwa\": \"3000\",\n            \"status_pekerjaan\": \"Selesai\",\n            \"status_operasi\": \"Operasi\",\n            \"kondisi_inf\": null,\n            \"dl_prov_id\": 15,\n            \"dl_kota_id\": 228,\n            \"dl_kec_id\": 3277,\n            \"dl_kel_id\": 40666,\n            \"balai\": {\n                \"id\": 1,\n                \"nama\": \"BBWS BENGAWAN SOLO\"\n            },\n            \"images\": [\n                {\n                    \"sungai_id\": 1,\n                    \"filename\": \"27f2f81e7219039aa52be8df992ae51b.jpg\",\n                    \"fileUrlPath\": null,\n                    \"fileMeta\": null\n                }\n            ],\n            \"wilayah_sungai\": {\n                \"id\": 17,\n                \"nama\": \"WS BENGAWAN SOLO\"\n            },\n            \"daerah_aliran_sungai\": {\n                \"id\": 952,\n                \"nama\": \"DAS GRINDULU\"\n            },\n            \"provinsi\": {\n                \"id\": 15,\n                \"nama\": \"JAWA TIMUR\"\n            },\n            \"kota\": {\n                \"id\": 228,\n                \"nama\": \"KAB. PACITAN\"\n            },\n            \"kecamatan\": {\n                \"id\": 3277,\n                \"nama\": \"PACITAN\"\n            },\n            \"kelurahan\": {\n                \"id\": 40666,\n                \"nama\": \"PURWOREJO\"\n            }\n        },\n        ...........\n    ]\n}\n\n ```"
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [""]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [""]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://ISI-URL-BACKEND-PRODUCTION-DISINI"
+    },
+    {
+      "key": "host_url",
+      "value": ""
+    }
+  ]
+}
