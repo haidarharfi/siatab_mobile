@@ -15,8 +15,12 @@ class AuthService extends ChangeNotifier {
   DateTime? _expiry;
   bool _initialized = false;
 
+  /// Mode demo operator: masuk tanpa API (in-memory, tidak disimpan).
+  bool _isPreviewOperator = false;
+
   bool get isInitialized => _initialized;
-  bool get isLoggedIn => _token != null;
+  bool get isLoggedIn => _token != null || _isPreviewOperator;
+  bool get isPreviewOperator => _isPreviewOperator;
   String? get token => _token;
 
   Future<void> restoreSession() async {
@@ -83,9 +87,17 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Masuk sebagai operator demo: tanpa API, tanpa persistensi.
+  /// Sesi hilang saat aplikasi di-restart.
+  void enterOperatorPreview() {
+    _isPreviewOperator = true;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     _token = null;
     _expiry = null;
+    _isPreviewOperator = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_expiryKey);

@@ -6,9 +6,10 @@ import 'data/auth_service.dart';
 import 'data/map_theme_api_client.dart';
 import 'data/public_map_token_service.dart';
 import 'data/water_asset_repository.dart';
-import 'screens/auth/login_screen.dart';
-import 'screens/main_shell.dart';
-import 'theme/app_theme.dart';
+import 'core/preview/preview_role_service.dart';
+import 'core/theme/app_theme.dart';
+import 'features/auth/login_screen.dart';
+import 'features/shell/main_shell.dart';
 
 void main() {
   runApp(const SiatabApp());
@@ -27,6 +28,7 @@ class _SiatabAppState extends State<SiatabApp> {
   late final WaterAssetRepository _repository;
   late final PublicMapTokenService _publicMapTokenService;
   late final MapThemeApiClient _mapThemeApiClient;
+  late final PreviewRoleService _previewRole;
 
   @override
   void initState() {
@@ -36,6 +38,7 @@ class _SiatabAppState extends State<SiatabApp> {
     _repository = WaterAssetRepository(_apiClient);
     _publicMapTokenService = PublicMapTokenService();
     _mapThemeApiClient = MapThemeApiClient(_publicMapTokenService);
+    _previewRole = PreviewRoleService();
     _authService.restoreSession();
   }
 
@@ -47,6 +50,7 @@ class _SiatabAppState extends State<SiatabApp> {
         Provider.value(value: _apiClient),
         ChangeNotifierProvider.value(value: _repository),
         Provider.value(value: _mapThemeApiClient),
+        ChangeNotifierProvider.value(value: _previewRole),
       ],
       child: MaterialApp(
         title: 'SIATAB',
@@ -90,10 +94,20 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
   @override
   void initState() {
     super.initState();
-    final repository = context.read<WaterAssetRepository>();
-    if (repository.allAssets.isEmpty) {
-      repository.loadInitial();
-    }
+    // Ditunda sampai frame pertama selesai: loadInitial() memanggil
+    // notifyListeners() secara sinkron, yang crash bila terjadi saat build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final auth = context.read<AuthService>();
+      // Mode demo operator tidak punya token API: jangan tembak API agar
+      // tab Data menampilkan empty state yang rapi, bukan error 401.
+      if (!auth.isPreviewOperator) {
+        final repository = context.read<WaterAssetRepository>();
+        if (repository.allAssets.isEmpty) {
+          repository.loadInitial();
+        }
+      }
+    });
   }
 
   @override
