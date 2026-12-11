@@ -24,8 +24,12 @@ class OpSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final onCard = theme.brightness == Brightness.dark ? OpDark.textMain : const Color(0xFF10262E);
-    final muted = theme.brightness == Brightness.dark ? OpDark.textMuted : const Color(0xFF7B93A0);
+    final onCard = theme.brightness == Brightness.dark
+        ? OpDark.textMain
+        : const Color(0xFF10262E);
+    final muted = theme.brightness == Brightness.dark
+        ? OpDark.textMuted
+        : const Color(0xFF7B93A0);
 
     return Container(
       width: double.infinity,
@@ -34,10 +38,18 @@ class OpSectionCard extends StatelessWidget {
         color: theme.brightness == Brightness.dark ? OpDark.card : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: theme.brightness == Brightness.dark ? OpDark.border : const Color(0xFFE4EBEF),
+          color: theme.brightness == Brightness.dark
+              ? OpDark.border
+              : const Color(0xFFE4EBEF),
         ),
         boxShadow: theme.brightness == Brightness.dark
-            ? [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 6))]
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ]
             : null,
       ),
       child: Column(
@@ -63,10 +75,22 @@ class OpSectionCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: theme.textTheme.titleMedium?.copyWith(fontSize: 15, color: onCard)),
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 15,
+                        color: onCard,
+                      ),
+                    ),
                     if (subtitle != null) ...[
                       const SizedBox(height: 2),
-                      Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 12)),
+                      Text(
+                        subtitle!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                          fontSize: 12,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -80,6 +104,51 @@ class OpSectionCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Tombol info bulat (i) yang membuka dialog penjelasan field.
+class OpInfoButton extends StatelessWidget {
+  const OpInfoButton({super.key, required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final color = dark ? OpDark.textMuted : const Color(0xFF7B93A0);
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+      tooltip: 'Info $title',
+      icon: Icon(Icons.info_outline_rounded, size: 19, color: color),
+      onPressed: () {
+        showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            title: Row(
+              children: [
+                const Icon(Icons.info_outline_rounded, size: 20),
+                const SizedBox(width: 8),
+                Expanded(child: Text(title)),
+              ],
+            ),
+            content: Text(message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Mengerti'),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -98,6 +167,7 @@ class OpTextField extends StatelessWidget {
     this.suffix,
     this.onTap,
     this.validator,
+    this.info,
   });
 
   final String label;
@@ -111,8 +181,21 @@ class OpTextField extends StatelessWidget {
   final VoidCallback? onTap;
   final FormFieldValidator<String>? validator;
 
+  /// Penjelasan field yang ditampilkan lewat tombol info (i).
+  final String? info;
+
   @override
   Widget build(BuildContext context) {
+    Widget? suffixIcon = suffix;
+    if (info != null) {
+      final infoButton = OpInfoButton(title: label, message: info!);
+      suffixIcon = suffix == null
+          ? infoButton
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [suffix!, infoButton],
+            );
+    }
     return TextFormField(
       controller: controller,
       readOnly: readOnly,
@@ -120,17 +203,18 @@ class OpTextField extends StatelessWidget {
       keyboardType: keyboardType,
       onTap: onTap,
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? OpDark.textMain
-                : const Color(0xFF10262E),
-            fontSize: 14,
-          ),
+        color: Theme.of(context).brightness == Brightness.dark
+            ? OpDark.textMain
+            : const Color(0xFF10262E),
+        fontSize: 14,
+      ),
       decoration: InputDecoration(
         labelText: required ? '$label *' : label,
         hintText: hint,
-        suffixIcon: suffix,
+        suffixIcon: suffixIcon,
       ),
-      validator: validator ??
+      validator:
+          validator ??
           (required
               ? (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null
               : null),
@@ -147,6 +231,8 @@ class OpDropdown extends StatelessWidget {
     this.value,
     this.required = false,
     this.onChanged,
+    this.enabled = true,
+    this.info,
   });
 
   final String label;
@@ -154,23 +240,46 @@ class OpDropdown extends StatelessWidget {
   final String? value;
   final bool required;
   final ValueChanged<String?>? onChanged;
+  final bool enabled;
+
+  /// Penjelasan field yang ditampilkan lewat tombol info (i).
+  final String? info;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    Widget? suffixIcon;
+    if (!enabled) {
+      suffixIcon = const Icon(Icons.lock_outline_rounded, size: 18);
+    }
+    if (info != null) {
+      final infoButton = OpInfoButton(title: label, message: info!);
+      suffixIcon = suffixIcon == null
+          ? infoButton
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [suffixIcon, infoButton],
+            );
+    }
     return DropdownButtonFormField<String>(
       initialValue: value,
       dropdownColor: dark ? OpDark.cardAlt : Colors.white,
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: dark ? OpDark.textMain : const Color(0xFF10262E),
-            fontSize: 14,
-          ),
-      decoration: InputDecoration(labelText: required ? '$label *' : label),
+        color: dark ? OpDark.textMain : const Color(0xFF10262E),
+        fontSize: 14,
+      ),
+      decoration: InputDecoration(
+        labelText: required ? '$label *' : label,
+        suffixIcon: suffixIcon,
+      ),
       items: [
         for (final item in items)
-          DropdownMenuItem(value: item, child: Text(item, overflow: TextOverflow.ellipsis)),
+          DropdownMenuItem(
+            value: item,
+            child: Text(item, overflow: TextOverflow.ellipsis),
+          ),
       ],
-      onChanged: onChanged,
+      onChanged: enabled ? onChanged : null,
       validator: required
           ? (v) => (v == null || v.isEmpty) ? 'Wajib dipilih' : null
           : null,
@@ -195,9 +304,24 @@ class OpKondisiPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final options = [
-      ('Baik', Icons.check_circle_rounded, OpDark.success, dark ? OpDark.successSoft : const Color(0xFFE1F5E8)),
-      ('Rusak Ringan', Icons.build_rounded, OpDark.warn, dark ? OpDark.warnSoft : const Color(0xFFFBF0DA)),
-      ('Rusak Berat', Icons.warning_rounded, OpDark.danger, dark ? OpDark.dangerSoft : const Color(0xFFFBE4E4)),
+      (
+        'Baik',
+        Icons.check_circle_rounded,
+        OpDark.success,
+        dark ? OpDark.successSoft : const Color(0xFFE1F5E8),
+      ),
+      (
+        'Rusak Ringan',
+        Icons.build_rounded,
+        OpDark.warn,
+        dark ? OpDark.warnSoft : const Color(0xFFFBF0DA),
+      ),
+      (
+        'Rusak Berat',
+        Icons.warning_rounded,
+        OpDark.danger,
+        dark ? OpDark.dangerSoft : const Color(0xFFFBE4E4),
+      ),
     ];
 
     return Column(
@@ -248,16 +372,26 @@ class _KondisiOption extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: selected ? soft : (dark ? OpDark.cardAlt : const Color(0xFFF6F9FB)),
+            color: selected
+                ? soft
+                : (dark ? OpDark.cardAlt : const Color(0xFFF6F9FB)),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? color : (dark ? OpDark.border : const Color(0xFFE4EBEF)),
+              color: selected
+                  ? color
+                  : (dark ? OpDark.border : const Color(0xFFE4EBEF)),
               width: selected ? 1.6 : 1,
             ),
           ),
           child: Row(
             children: [
-              Icon(icon, color: selected ? color : (dark ? OpDark.textMuted : const Color(0xFF7B93A0)), size: 22),
+              Icon(
+                icon,
+                color: selected
+                    ? color
+                    : (dark ? OpDark.textMuted : const Color(0xFF7B93A0)),
+                size: 22,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -265,11 +399,14 @@ class _KondisiOption extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? color : (dark ? OpDark.textMain : const Color(0xFF10262E)),
+                    color: selected
+                        ? color
+                        : (dark ? OpDark.textMain : const Color(0xFF10262E)),
                   ),
                 ),
               ),
-              if (selected) Icon(Icons.check_circle_rounded, color: color, size: 20),
+              if (selected)
+                Icon(Icons.check_circle_rounded, color: color, size: 20),
             ],
           ),
         ),

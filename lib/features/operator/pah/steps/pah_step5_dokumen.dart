@@ -30,16 +30,36 @@ class PahStep5Dokumen extends StatelessWidget {
           accent: FormDesign.pah,
           children: [
             OpTextField(label: 'Instansi Pembangun', controller: form.instansi),
-            OpDropdown(label: 'Sumber Pendanaan', items: PahCommon.dana, value: form.sumberDana, onChanged: (v) => form.setDropdown(() => form.sumberDana = v)),
-            OpTextField(label: 'Kode BMN', controller: form.kodeBmn, required: true),
-            OpDropdown(label: 'Di OP kan Oleh', items: PahCommon.opOleh, value: form.diopkanOleh, onChanged: (v) => form.setDropdown(() => form.diopkanOleh = v)),
-            OpDropdown(label: 'Status Serah Terima Kelola', items: PahCommon.serah, value: form.serahTerima, onChanged: (v) => form.setDropdown(() => form.serahTerima = v)),
+            OpDropdown(
+              label: 'Sumber Pendanaan',
+              items: PahCommon.dana,
+              value: form.sumberDana,
+              onChanged: (v) => form.setDropdown(() => form.sumberDana = v),
+            ),
+            OpTextField(
+              label: 'Kode BMN',
+              controller: form.kodeBmn,
+              required: true,
+            ),
+            OpDropdown(
+              label: 'Di OP kan Oleh',
+              items: PahCommon.opOleh,
+              value: form.diopkanOleh,
+              onChanged: (v) => form.setDropdown(() => form.diopkanOleh = v),
+            ),
+            OpDropdown(
+              label: 'Status Serah Terima Kelola',
+              items: PahCommon.serah,
+              value: form.serahTerima,
+              onChanged: (v) => form.setDropdown(() => form.serahTerima = v),
+            ),
           ],
         ),
         const SizedBox(height: 12),
         OpSectionCard(
           title: 'File & Dokumentasi',
-          subtitle: '${form.dokumenKategoriTerisi}/${form.dokumen.length} kategori terisi • ${form.dokumenTotal} berkas • tersimpan di HP',
+          subtitle:
+              '${form.dokumenKategoriTerisi}/${form.dokumen.length} kategori terisi • ${form.dokumenTotal} berkas • tersimpan di HP',
           icon: Icons.folder_copy_outlined,
           accent: FormDesign.pah,
           children: [
@@ -48,9 +68,16 @@ class PahStep5Dokumen extends StatelessWidget {
                 padding: EdgeInsets.only(bottom: 4),
                 child: Row(
                   children: [
-                    SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                     SizedBox(width: 10),
-                    Text('Memproses berkas + watermark...', style: TextStyle(fontSize: 12.5)),
+                    Text(
+                      'Memproses berkas + watermark...',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
                   ],
                 ),
               ),
@@ -60,16 +87,33 @@ class PahStep5Dokumen extends StatelessWidget {
                 icon: _docIcons[kategori] ?? Icons.folder_outlined,
                 docs: form.dokumen[kategori] ?? const [],
                 onPickFoto: kategori == 'Aset Foto'
-                    ? (src) => runPick(context, () => context.read<PahFormProvider>().tambahFoto(src))
+                    ? (src) => runPick(
+                        context,
+                        () => context.read<PahFormProvider>().tambahFoto(src),
+                      )
                     : null,
                 onPickVideo: kategori == 'Aset Video'
-                    ? () => runPick(context, () => context.read<PahFormProvider>().tambahVideo())
+                    ? () => runPick(
+                        context,
+                        () => context.read<PahFormProvider>().tambahVideo(),
+                      )
                     : null,
                 onPickGeojson: kategori == 'GeoJSON'
-                    ? () => runPick(context, () => context.read<PahFormProvider>().tambahGeojson())
+                    ? () => runPick(
+                        context,
+                        () => context.read<PahFormProvider>().tambahGeojson(),
+                      )
                     : null,
-                onPickFile: (kategori != 'Aset Foto' && kategori != 'Aset Video' && kategori != 'GeoJSON')
-                    ? () => runPick(context, () => context.read<PahFormProvider>().tambahBerkas(kategori))
+                onPickFile:
+                    (kategori != 'Aset Foto' &&
+                        kategori != 'Aset Video' &&
+                        kategori != 'GeoJSON')
+                    ? () => runPick(
+                        context,
+                        () => context.read<PahFormProvider>().tambahBerkas(
+                          kategori,
+                        ),
+                      )
                     : null,
                 onDelete: (id) => form.hapusDokumen(kategori, id),
               ),

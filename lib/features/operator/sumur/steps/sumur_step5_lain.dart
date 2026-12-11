@@ -34,11 +34,34 @@ class SumurStep5Lain extends StatelessWidget {
           icon: Icons.science_outlined,
           accent: FormDesign.sumur,
           children: [
-            OpDropdown(label: 'Baku Mutu Air', items: const ['Kelas I', 'Kelas II', 'Kelas III', 'Kelas IV'], value: form.bakuMutu, onChanged: (v) => form.setDropdown(() => form.bakuMutu = v)),
-            OpTextField(label: 'pH', controller: form.ph, keyboardType: dec, hint: 'cth: 7.20'),
-            OpTextField(label: 'Temperatur (°C)', controller: form.temperatur, keyboardType: dec, hint: 'cth: 28.5'),
-            OpTextField(label: 'TDS (ppm)', controller: form.tds, keyboardType: dec),
-            OpTextField(label: 'Salinitas (mg/L)', controller: form.salinitas, keyboardType: dec),
+            OpDropdown(
+              label: 'Baku Mutu Air',
+              items: const ['Kelas I', 'Kelas II', 'Kelas III', 'Kelas IV'],
+              value: form.bakuMutu,
+              onChanged: (v) => form.setDropdown(() => form.bakuMutu = v),
+            ),
+            OpTextField(
+              label: 'pH',
+              controller: form.ph,
+              keyboardType: dec,
+              hint: 'cth: 7.20',
+            ),
+            OpTextField(
+              label: 'Temperatur (°C)',
+              controller: form.temperatur,
+              keyboardType: dec,
+              hint: 'cth: 28.5',
+            ),
+            OpTextField(
+              label: 'TDS (ppm)',
+              controller: form.tds,
+              keyboardType: dec,
+            ),
+            OpTextField(
+              label: 'Salinitas (mg/L)',
+              controller: form.salinitas,
+              keyboardType: dec,
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -48,9 +71,21 @@ class SumurStep5Lain extends StatelessWidget {
           icon: Icons.waves_rounded,
           accent: FormDesign.sumur,
           children: [
-            OpTextField(label: 'Konduktivitas Hidrolik (m²/dt)', controller: form.konduktivitas, keyboardType: dec),
-            OpTextField(label: 'Nilai Storativitas (S)', controller: form.storativitas, keyboardType: dec),
-            OpTextField(label: 'Nilai Transmisivitas (m²/dt)', controller: form.transmisivitas, keyboardType: dec),
+            OpTextField(
+              label: 'Konduktivitas Hidrolik (m²/dt)',
+              controller: form.konduktivitas,
+              keyboardType: dec,
+            ),
+            OpTextField(
+              label: 'Nilai Storativitas (S)',
+              controller: form.storativitas,
+              keyboardType: dec,
+            ),
+            OpTextField(
+              label: 'Nilai Transmisivitas (m²/dt)',
+              controller: form.transmisivitas,
+              keyboardType: dec,
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -59,8 +94,18 @@ class SumurStep5Lain extends StatelessWidget {
           icon: Icons.height_rounded,
           accent: FormDesign.sumur,
           children: [
-            OpTextField(label: 'Static Water Level / SWL (m)', controller: form.swl, keyboardType: dec, hint: 'Muka air statis'),
-            OpTextField(label: 'Dynamic Water Level / DWL (m)', controller: form.dwl, keyboardType: dec, hint: 'Muka air saat pemompaan'),
+            OpTextField(
+              label: 'Static Water Level / SWL (m)',
+              controller: form.swl,
+              keyboardType: dec,
+              hint: 'Muka air statis',
+            ),
+            OpTextField(
+              label: 'Dynamic Water Level / DWL (m)',
+              controller: form.dwl,
+              keyboardType: dec,
+              hint: 'Muka air saat pemompaan',
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -70,16 +115,32 @@ class SumurStep5Lain extends StatelessWidget {
           accent: FormDesign.sumur,
           children: [
             OpTextField(label: 'Instansi Pembangun', controller: form.instansi),
-            OpDropdown(label: 'Sumber Pendanaan', items: SumurCommon.dana, value: form.sumberDana, onChanged: (v) => form.setDropdown(() => form.sumberDana = v)),
+            OpDropdown(
+              label: 'Sumber Pendanaan',
+              items: SumurCommon.dana,
+              value: form.sumberDana,
+              onChanged: (v) => form.setDropdown(() => form.sumberDana = v),
+            ),
             OpTextField(label: 'Kode BMN', controller: form.kodeBmn),
-            OpDropdown(label: 'Di OP Kan Oleh', items: SumurCommon.opOleh, value: form.diopkanOleh, onChanged: (v) => form.setDropdown(() => form.diopkanOleh = v)),
-            OpDropdown(label: 'Status Serah Terima Kelola', items: SumurCommon.serah, value: form.serahTerima, onChanged: (v) => form.setDropdown(() => form.serahTerima = v)),
+            OpDropdown(
+              label: 'Di OP Kan Oleh',
+              items: SumurCommon.opOleh,
+              value: form.diopkanOleh,
+              onChanged: (v) => form.setDropdown(() => form.diopkanOleh = v),
+            ),
+            OpDropdown(
+              label: 'Status Serah Terima Kelola',
+              items: SumurCommon.serah,
+              value: form.serahTerima,
+              onChanged: (v) => form.setDropdown(() => form.serahTerima = v),
+            ),
           ],
         ),
         const SizedBox(height: 12),
         OpSectionCard(
           title: 'File & Dokumentasi',
-          subtitle: '${form.dokumenKategoriTerisi}/${form.dokumen.length} kategori • ${form.dokumenTotal} berkas • maks 5 MB/item • tersimpan di HP',
+          subtitle:
+              '${form.dokumenKategoriTerisi}/${form.dokumen.length} kategori • ${form.dokumenTotal} berkas • maks 5 MB/item • tersimpan di HP',
           icon: Icons.folder_copy_outlined,
           accent: FormDesign.sumur,
           children: [
@@ -88,9 +149,16 @@ class SumurStep5Lain extends StatelessWidget {
                 padding: EdgeInsets.only(bottom: 4),
                 child: Row(
                   children: [
-                    SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                     SizedBox(width: 10),
-                    Text('Memproses berkas + watermark...', style: TextStyle(fontSize: 12.5)),
+                    Text(
+                      'Memproses berkas + watermark...',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
                   ],
                 ),
               ),
@@ -100,18 +168,40 @@ class SumurStep5Lain extends StatelessWidget {
                 icon: _docIcons[kategori] ?? Icons.folder_outlined,
                 docs: form.dokumen[kategori] ?? const [],
                 onPickFoto: SumurFormProvider.isFotoKategori(kategori)
-                    ? (src) => runPick(context, () => context.read<SumurFormProvider>().tambahFoto(src, kategori: kategori))
+                    ? (src) => runPick(
+                        context,
+                        () => context.read<SumurFormProvider>().tambahFoto(
+                          src,
+                          kategori: kategori,
+                        ),
+                      )
                     : null,
                 onPickVideo: SumurFormProvider.isVideoKategori(kategori)
-                    ? () => runPick(context, () => context.read<SumurFormProvider>().tambahVideo(kategori: kategori))
+                    ? () => runPick(
+                        context,
+                        () => context.read<SumurFormProvider>().tambahVideo(
+                          kategori: kategori,
+                        ),
+                      )
                     : null,
                 onPickGeojson: SumurFormProvider.isGeojsonKategori(kategori)
-                    ? () => runPick(context, () => context.read<SumurFormProvider>().tambahGeojson(kategori: kategori))
+                    ? () => runPick(
+                        context,
+                        () => context.read<SumurFormProvider>().tambahGeojson(
+                          kategori: kategori,
+                        ),
+                      )
                     : null,
-                onPickFile: (!SumurFormProvider.isFotoKategori(kategori) &&
+                onPickFile:
+                    (!SumurFormProvider.isFotoKategori(kategori) &&
                         !SumurFormProvider.isVideoKategori(kategori) &&
                         !SumurFormProvider.isGeojsonKategori(kategori))
-                    ? () => runPick(context, () => context.read<SumurFormProvider>().tambahBerkas(kategori))
+                    ? () => runPick(
+                        context,
+                        () => context.read<SumurFormProvider>().tambahBerkas(
+                          kategori,
+                        ),
+                      )
                     : null,
                 onDelete: (id) => form.hapusDokumen(kategori, id),
               ),

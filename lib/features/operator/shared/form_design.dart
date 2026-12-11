@@ -25,6 +25,7 @@ class FormDesign {
   static const embung = Color(0xFF0D47A1);
   static const mataAir = Color(0xFF1565C0);
   static const sumur = Color(0xFF2E7D32);
+  static const intakeSungai = Color(0xFF0E7490);
   static const progressAmber = Color(0xFFEF6C00);
   static const progressOrange = Color(0xFFFF9800);
 }

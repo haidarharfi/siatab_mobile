@@ -56,6 +56,8 @@ class MapThemeApiClient {
       throw MapThemeException('Koneksi timeout saat memuat layer peta.');
     } on SocketException {
       throw MapThemeException('Tidak dapat terhubung ke server.');
+    } catch (_) {
+      throw MapThemeException('Terjadi kesalahan saat memuat layer peta.');
     }
 
     if (response.statusCode == 401 && !retrying) {
@@ -68,10 +70,16 @@ class MapThemeApiClient {
       );
     }
 
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        throw MapThemeException('Format respons layer peta tidak dikenal.');
+      }
+      return decoded;
+    } on MapThemeException {
+      rethrow;
+    } catch (_) {
       throw MapThemeException('Format respons layer peta tidak dikenal.');
     }
-    return decoded;
   }
 }

@@ -7,11 +7,16 @@ import '../intake_sungai/operator_doc.dart';
 import '../intake_sungai/widgets/operator_theme.dart';
 
 /// Menjalankan aksi picker lalu menampilkan pesan hasilnya sebagai SnackBar.
-Future<void> runPick(BuildContext context, Future<String> Function() pick) async {
+Future<void> runPick(
+  BuildContext context,
+  Future<String> Function() pick,
+) async {
   final message = await pick();
   if (context.mounted) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -47,7 +52,9 @@ class DocCategorySection extends StatelessWidget {
       decoration: BoxDecoration(
         color: dark ? OpDark.cardAlt : const Color(0xFFF6F9FB),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: dark ? OpDark.border : const Color(0xFFE4EBEF)),
+        border: Border.all(
+          color: dark ? OpDark.border : const Color(0xFFE4EBEF),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,11 +62,13 @@ class DocCategorySection extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 36, height: 36,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [OpDark.gradientStart, OpDark.primaryDeep],
-                    begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -70,10 +79,24 @@ class DocCategorySection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(kategori, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: dark ? OpDark.textMain : const Color(0xFF10262E))),
                     Text(
-                      docs.isEmpty ? 'Belum ada berkas' : '${docs.length} berkas',
-                      style: TextStyle(fontSize: 12, color: dark ? OpDark.textMuted : const Color(0xFF7B93A0)),
+                      kategori,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: dark ? OpDark.textMain : const Color(0xFF10262E),
+                      ),
+                    ),
+                    Text(
+                      docs.isEmpty
+                          ? 'Belum ada berkas'
+                          : '${docs.length} berkas',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: dark
+                            ? OpDark.textMuted
+                            : const Color(0xFF7B93A0),
+                      ),
                     ),
                   ],
                 ),
@@ -85,11 +108,19 @@ class DocCategorySection extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _PickButton(icon: Icons.photo_camera_outlined, label: 'Kamera', onTap: () => onPickFoto!(ImageSource.camera)),
+                  child: _PickButton(
+                    icon: Icons.photo_camera_outlined,
+                    label: 'Kamera',
+                    onTap: () => onPickFoto!(ImageSource.camera),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _PickButton(icon: Icons.photo_library_outlined, label: 'Galeri', onTap: () => onPickFoto!(ImageSource.gallery)),
+                  child: _PickButton(
+                    icon: Icons.photo_library_outlined,
+                    label: 'Galeri',
+                    onTap: () => onPickFoto!(ImageSource.gallery),
+                  ),
                 ),
               ],
             ),
@@ -99,7 +130,9 @@ class DocCategorySection extends StatelessWidget {
               width: double.infinity,
               child: _PickButton(
                 icon: Icons.add_rounded,
-                label: kategori == 'GeoJSON' ? 'Pilih GeoJSON / KML' : 'Tambah Berkas',
+                label: kategori == 'GeoJSON'
+                    ? 'Pilih GeoJSON / KML'
+                    : 'Tambah Berkas',
                 onTap: onPickVideo ?? onPickGeojson ?? onPickFile ?? () {},
               ),
             ),
@@ -110,7 +143,9 @@ class DocCategorySection extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3, crossAxisSpacing: 8, mainAxisSpacing: 8,
+                crossAxisCount: 3,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
               ),
               itemCount: docs.where((d) => d.isImage).length,
               itemBuilder: (context, i) {
@@ -130,7 +165,11 @@ class DocCategorySection extends StatelessWidget {
 }
 
 class _PickButton extends StatelessWidget {
-  const _PickButton({required this.icon, required this.label, required this.onTap});
+  const _PickButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
@@ -160,7 +199,19 @@ class _PhotoThumb extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: SizedBox.expand(
-            child: Image.file(File(doc.path), fit: BoxFit.cover),
+            child: Image.file(
+              File(doc.path),
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(
+                color: const Color(0xFFEFF4F7),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.broken_image_outlined,
+                  size: 18,
+                  color: Color(0xFF7B93A0),
+                ),
+              ),
+            ),
           ),
         ),
         Positioned(
@@ -170,8 +221,15 @@ class _PhotoThumb extends StatelessWidget {
             onTap: onDelete,
             child: Container(
               padding: const EdgeInsets.all(4),
-              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-              child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
+              decoration: const BoxDecoration(
+                color: Colors.black54,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                size: 14,
+                color: Colors.white,
+              ),
             ),
           ),
         ),
@@ -180,8 +238,18 @@ class _PhotoThumb extends StatelessWidget {
           bottom: 4,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
-            child: const Text('WM', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: OpDark.accent)),
+            decoration: BoxDecoration(
+              color: Colors.black54,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Text(
+              'WM',
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+                color: OpDark.accent,
+              ),
+            ),
           ),
         ),
       ],
@@ -203,26 +271,50 @@ class _FileRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: dark ? OpDark.card : Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: dark ? OpDark.border : const Color(0xFFE4EBEF)),
+        border: Border.all(
+          color: dark ? OpDark.border : const Color(0xFFE4EBEF),
+        ),
       ),
       child: Row(
         children: [
-          const Icon(Icons.insert_drive_file_outlined, size: 20, color: OpDark.primary),
+          const Icon(
+            Icons.insert_drive_file_outlined,
+            size: 20,
+            color: OpDark.primary,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(doc.nama, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: dark ? OpDark.textMain : const Color(0xFF10262E))),
+                Text(
+                  doc.nama,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: dark ? OpDark.textMain : const Color(0xFF10262E),
+                  ),
+                ),
                 if (doc.ukuranLabel.isNotEmpty)
-                  Text(doc.ukuranLabel, style: TextStyle(fontSize: 11, color: dark ? OpDark.textMuted : const Color(0xFF7B93A0))),
+                  Text(
+                    doc.ukuranLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: dark ? OpDark.textMuted : const Color(0xFF7B93A0),
+                    ),
+                  ),
               ],
             ),
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.delete_outline_rounded, size: 19, color: OpDark.danger),
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              size: 19,
+              color: OpDark.danger,
+            ),
             onPressed: onDelete,
           ),
         ],

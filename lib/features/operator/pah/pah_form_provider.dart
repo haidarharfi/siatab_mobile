@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/auth_service.dart';
 import '../intake_sungai/intake_form_provider.dart' show IntakeOptions;
 import '../shared/dokumen_mixin.dart';
 
@@ -8,7 +9,11 @@ class PahOptions {
   PahOptions._();
 
   static const kelompokData = ['ABSAH', 'PAH Komunal', 'PAH Individu'];
-  static const sistemPengambilan = ['Pompa Dragon', 'Manual Timba', 'Perpipaan'];
+  static const sistemPengambilan = [
+    'Pompa Dragon',
+    'Manual Timba',
+    'Perpipaan',
+  ];
   static const kondisiItems = [
     'Reservoir',
     'Rumah Pompa',
@@ -23,6 +28,15 @@ class PahOptions {
 /// State terpusat wizard "Tambah Data Air Baku — PAH/ABSAH" (5 tab).
 /// Murni UI state + draft lokal (belum ada submit API).
 class PahFormProvider extends ChangeNotifier with DokumenMixin {
+  PahFormProvider({AuthService? auth})
+    : _lockedBalai = auth?.isOperator == true ? auth?.balaiNama : null {
+    namaBalai = _lockedBalai;
+  }
+
+  final String? _lockedBalai;
+
+  bool get balaiLocked => _lockedBalai != null;
+
   // ---- Tab 1: info dasar ----
   final kodeIntegrasi = TextEditingController(text: 'Auto dari sistem');
   final sumberAir = TextEditingController();
@@ -82,7 +96,8 @@ class PahFormProvider extends ChangeNotifier with DokumenMixin {
   String get kesimpulanKondisi {
     final rated = kondisi.values.where((v) => v != null).toList();
     if (rated.isEmpty) return 'Belum dinilai';
-    if (rated.any((v) => v == 'Rusak Berat')) return 'Rusak Berat — Perlu Penanganan Segera';
+    if (rated.any((v) => v == 'Rusak Berat'))
+      return 'Rusak Berat — Perlu Penanganan Segera';
     if (rated.any((v) => v == 'Rusak Ringan')) return 'Perlu Pemeliharaan';
     if (rated.length == PahOptions.kondisiItems.length &&
         rated.every((v) => v == 'Baik')) {
@@ -111,18 +126,40 @@ class PahFormProvider extends ChangeNotifier with DokumenMixin {
 
   void setTanggal(DateTime? value) {
     tglMulaiOperasi = value;
-    tglLabel.text = value == null ? '' : '${value.day}/${value.month}/${value.year}';
+    tglLabel.text = value == null
+        ? ''
+        : '${value.day}/${value.month}/${value.year}';
     notifyListeners();
   }
 
   @override
   void dispose() {
     for (final c in [
-      kodeIntegrasi, sumberAir, namaObjek, keteranganOperasi, nomorPerpres,
-      tglLabel, lat, lng, elevasi, curahHujan, durasiHujan, luasAtap,
-      tahunMulai, tahunSelesai, tahunRehab, statusTanah, luasBangunan,
-      jumlahBangunan, namaLembaga, legalitas, tahunBerdiri, kontak,
-      instansi, kodeBmn, ...ketKondisi.values,
+      kodeIntegrasi,
+      sumberAir,
+      namaObjek,
+      keteranganOperasi,
+      nomorPerpres,
+      tglLabel,
+      lat,
+      lng,
+      elevasi,
+      curahHujan,
+      durasiHujan,
+      luasAtap,
+      tahunMulai,
+      tahunSelesai,
+      tahunRehab,
+      statusTanah,
+      luasBangunan,
+      jumlahBangunan,
+      namaLembaga,
+      legalitas,
+      tahunBerdiri,
+      kontak,
+      instansi,
+      kodeBmn,
+      ...ketKondisi.values,
     ]) {
       c.dispose();
     }

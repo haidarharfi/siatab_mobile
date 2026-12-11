@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/app_success_overlay.dart';
+import '../../../data/auth_service.dart';
 import '../shared/form_design.dart';
 import '../shared/operator_form_scaffold.dart';
 import 'pah_form_provider.dart';
@@ -24,7 +26,13 @@ class _PahFormScreenState extends State<PahFormScreen>
   late final TabController _tabController;
   final _formKeys = [for (var i = 0; i < 5; i++) GlobalKey<FormState>()];
 
-  static const _tabs = ['Info Dasar', 'Curah Hujan', 'Teknis', 'Kondisi', 'Lainnya'];
+  static const _tabs = [
+    'Info Dasar',
+    'Curah Hujan',
+    'Teknis',
+    'Kondisi',
+    'Lainnya',
+  ];
 
   @override
   void initState() {
@@ -47,7 +55,9 @@ class _PahFormScreenState extends State<PahFormScreen>
       _tabController.animateTo(_tabController.index + 1);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lengkapi field bertanda * sebelum lanjut.')),
+        const SnackBar(
+          content: Text('Lengkapi field bertanda * sebelum lanjut.'),
+        ),
       );
     }
   }
@@ -59,18 +69,26 @@ class _PahFormScreenState extends State<PahFormScreen>
     }
     if (!valid) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Masih ada field wajib yang kosong. Periksa tiap tab.')),
+        const SnackBar(
+          content: Text('Masih ada field wajib yang kosong. Periksa tiap tab.'),
+        ),
       );
     }
     return valid;
   }
 
-  void _simpan() {
+  Future<void> _simpan() async {
     if (!_validasiSemua()) return;
     final docs = context.read<PahFormProvider>().dokumenTotal;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Draft PAH tersimpan di HP ($docs berkas, belum kirim ke server).')),
+      SnackBar(
+        content: Text(
+          'Draft PAH tersimpan di HP ($docs berkas, belum kirim ke server).',
+        ),
+      ),
     );
+    await showSuccessOverlay(context, message: 'Draft PAH tersimpan');
+    if (!mounted) return;
     Navigator.of(context).maybePop();
   }
 
@@ -82,8 +100,14 @@ class _PahFormScreenState extends State<PahFormScreen>
         title: const Text('Batalkan isian?'),
         content: const Text('Progres yang sudah diisi akan hilang.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Tetap di sini')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Ya, batal')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Tetap di sini'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Ya, batal'),
+          ),
         ],
       ),
     );
@@ -93,7 +117,7 @@ class _PahFormScreenState extends State<PahFormScreen>
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => PahFormProvider(),
+      create: (context) => PahFormProvider(auth: context.read<AuthService>()),
       child: Builder(
         builder: (context) => OperatorFormScaffold(
           title: 'Tambah PAH / ABSAH',
@@ -101,11 +125,26 @@ class _PahFormScreenState extends State<PahFormScreen>
           tabs: _tabs,
           tabController: _tabController,
           tabBodies: [
-            OperatorStepBody(formKey: _formKeys[0], child: const PahStep1Info()),
-            OperatorStepBody(formKey: _formKeys[1], child: const PahStep2Hujan()),
-            OperatorStepBody(formKey: _formKeys[2], child: const PahStep3Teknis()),
-            OperatorStepBody(formKey: _formKeys[3], child: const PahStep4Kondisi()),
-            OperatorStepBody(formKey: _formKeys[4], child: const PahStep5Dokumen()),
+            OperatorStepBody(
+              formKey: _formKeys[0],
+              child: const PahStep1Info(),
+            ),
+            OperatorStepBody(
+              formKey: _formKeys[1],
+              child: const PahStep2Hujan(),
+            ),
+            OperatorStepBody(
+              formKey: _formKeys[2],
+              child: const PahStep3Teknis(),
+            ),
+            OperatorStepBody(
+              formKey: _formKeys[3],
+              child: const PahStep4Kondisi(),
+            ),
+            OperatorStepBody(
+              formKey: _formKeys[4],
+              child: const PahStep5Dokumen(),
+            ),
           ],
           isFirst: _isFirst,
           isLast: _isLast,

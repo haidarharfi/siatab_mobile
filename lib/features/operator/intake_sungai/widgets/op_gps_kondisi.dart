@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../data/elevation_service.dart';
+import '../../shared/field_info.dart';
 import 'op_fields.dart';
 import 'operator_theme.dart';
 
@@ -79,7 +80,9 @@ class _OpGpsFieldState extends State<OpGpsField> {
     if (mounted) {
       setState(() => _loading = false);
       if (error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error)));
       }
     }
   }
@@ -98,7 +101,9 @@ class _OpGpsFieldState extends State<OpGpsField> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Elevasi otomatis gagal — silakan isi manual.')),
+        const SnackBar(
+          content: Text('Elevasi otomatis gagal — silakan isi manual.'),
+        ),
       );
     } finally {
       if (mounted) setState(() => _loadingElevasi = false);
@@ -112,16 +117,39 @@ class _OpGpsFieldState extends State<OpGpsField> {
     final lng = double.tryParse(widget.lngController.text);
     final hasPoint = lat != null && lng != null;
     final center = hasPoint ? LatLng(lat, lng) : const LatLng(-2.5, 118.0);
-    final muted = theme.brightness == Brightness.dark ? OpDark.textMuted : const Color(0xFF7B93A0);
+    final muted = theme.brightness == Brightness.dark
+        ? OpDark.textMuted
+        : const Color(0xFF7B93A0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Expanded(child: OpTextField(label: 'Latitude', controller: widget.latController, required: true, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true))),
+            Expanded(
+              child: OpTextField(
+                label: 'Latitude',
+                controller: widget.latController,
+                required: true,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                info: FieldInfo.latitude,
+              ),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: OpTextField(label: 'Longitude', controller: widget.lngController, required: true, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true))),
+            Expanded(
+              child: OpTextField(
+                label: 'Longitude',
+                controller: widget.lngController,
+                required: true,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+              ),
+            ),
           ],
         ),
         if (widget.elevController != null) ...[
@@ -135,7 +163,11 @@ class _OpGpsFieldState extends State<OpGpsField> {
             suffix: _loadingElevasi
                 ? const Padding(
                     padding: EdgeInsets.all(14),
-                    child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   )
                 : null,
           ),
@@ -143,7 +175,10 @@ class _OpGpsFieldState extends State<OpGpsField> {
         if (_loadingElevasi)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('Mengambil elevasi otomatis...', style: TextStyle(fontSize: 12, color: muted)),
+            child: Text(
+              'Mengambil elevasi otomatis...',
+              style: TextStyle(fontSize: 12, color: muted),
+            ),
           ),
         const SizedBox(height: 12),
         DecoratedBox(
@@ -154,7 +189,13 @@ class _OpGpsFieldState extends State<OpGpsField> {
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(14),
-            boxShadow: [BoxShadow(color: OpDark.primary.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))],
+            boxShadow: [
+              BoxShadow(
+                color: OpDark.primary.withValues(alpha: 0.3),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Material(
             color: Colors.transparent,
@@ -167,13 +208,30 @@ class _OpGpsFieldState extends State<OpGpsField> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (_loading)
-                      const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white))
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: Colors.white,
+                        ),
+                      )
                     else
-                      const Icon(Icons.my_location_rounded, size: 19, color: Colors.white),
+                      const Icon(
+                        Icons.my_location_rounded,
+                        size: 19,
+                        color: Colors.white,
+                      ),
                     const SizedBox(width: 10),
                     Text(
-                      _loading ? 'Mengambil lokasi...' : 'Ambil Lokasi Saat Ini (GPS)',
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+                      _loading
+                          ? 'Mengambil lokasi...'
+                          : 'Ambil Lokasi Saat Ini (GPS)',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
                 ),
@@ -185,7 +243,11 @@ class _OpGpsFieldState extends State<OpGpsField> {
         Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.brightness == Brightness.dark ? OpDark.border : const Color(0xFFE4EBEF)),
+            border: Border.all(
+              color: theme.brightness == Brightness.dark
+                  ? OpDark.border
+                  : const Color(0xFFE4EBEF),
+            ),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(15),
@@ -195,10 +257,14 @@ class _OpGpsFieldState extends State<OpGpsField> {
                 children: [
                   FlutterMap(
                     mapController: _mapController,
-                    options: MapOptions(initialCenter: center, initialZoom: hasPoint ? 15 : 5),
+                    options: MapOptions(
+                      initialCenter: center,
+                      initialZoom: hasPoint ? 15 : 5,
+                    ),
                     children: [
                       TileLayer(
-                        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                         userAgentPackageName: 'com.siatab.siatab_mobile',
                       ),
                       if (hasPoint)
@@ -209,7 +275,11 @@ class _OpGpsFieldState extends State<OpGpsField> {
                               width: 36,
                               height: 36,
                               alignment: Alignment.topCenter,
-                              child: const Icon(Icons.pin_drop_rounded, color: OpDark.danger, size: 36),
+                              child: const Icon(
+                                Icons.pin_drop_rounded,
+                                color: OpDark.danger,
+                                size: 36,
+                              ),
                             ),
                           ],
                         ),
@@ -220,14 +290,21 @@ class _OpGpsFieldState extends State<OpGpsField> {
                       left: 10,
                       bottom: 10,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.65),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -260,21 +337,44 @@ class KondisiSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final (Color color, Color soft, IconData icon) = switch (kesimpulan) {
-      'Berfungsi Baik' => (OpDark.success, dark ? OpDark.successSoft : const Color(0xFFE1F5E8), Icons.check_circle_rounded),
-      String s when s.startsWith('Rusak Berat') => (OpDark.danger, dark ? OpDark.dangerSoft : const Color(0xFFFBE4E4), Icons.warning_rounded),
-      'Belum dinilai' => (dark ? OpDark.textMuted : const Color(0xFF7B93A0), dark ? OpDark.cardAlt : const Color(0xFFEFF4F7), Icons.help_outline_rounded),
-      _ => (OpDark.warn, dark ? OpDark.warnSoft : const Color(0xFFFBF0DA), Icons.build_rounded),
+      'Berfungsi Baik' => (
+        OpDark.success,
+        dark ? OpDark.successSoft : const Color(0xFFE1F5E8),
+        Icons.check_circle_rounded,
+      ),
+      String s when s.startsWith('Rusak Berat') => (
+        OpDark.danger,
+        dark ? OpDark.dangerSoft : const Color(0xFFFBE4E4),
+        Icons.warning_rounded,
+      ),
+      'Belum dinilai' => (
+        dark ? OpDark.textMuted : const Color(0xFF7B93A0),
+        dark ? OpDark.cardAlt : const Color(0xFFEFF4F7),
+        Icons.help_outline_rounded,
+      ),
+      _ => (
+        OpDark.warn,
+        dark ? OpDark.warnSoft : const Color(0xFFFBF0DA),
+        Icons.build_rounded,
+      ),
     };
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withValues(alpha: 0.4))),
+      decoration: BoxDecoration(
+        color: soft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
       child: Row(
         children: [
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.2), shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
             child: Icon(icon, color: color, size: 24),
           ),
           const SizedBox(width: 12),
@@ -282,9 +382,24 @@ class KondisiSummaryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Kesimpulan Kondisi (otomatis)', style: TextStyle(fontSize: 11.5, color: Theme.of(context).brightness == Brightness.dark ? OpDark.textMuted : const Color(0xFF7B93A0))),
+                Text(
+                  'Kesimpulan Kondisi (otomatis)',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? OpDark.textMuted
+                        : const Color(0xFF7B93A0),
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(kesimpulan, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color)),
+                Text(
+                  kesimpulan,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
               ],
             ),
           ),

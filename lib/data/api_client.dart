@@ -2,12 +2,20 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
 
 import 'auth_service.dart';
 
+Map<String, dynamic> _decodeJsonMapIsolate(String raw) =>
+    jsonDecode(raw) as Map<String, dynamic>;
+
 class ApiPage {
-  const ApiPage({required this.data, required this.currentPage, required this.totalPages});
+  const ApiPage({
+    required this.data,
+    required this.currentPage,
+    required this.totalPages,
+  });
 
   final List<Map<String, dynamic>> data;
   final int currentPage;
@@ -29,13 +37,17 @@ class ApiClient {
 
   final AuthService _authService;
 
-  Future<ApiPage> getPaginated(String path, {int limit = 100, int page = 1}) async {
+  Future<ApiPage> getPaginated(
+    String path, {
+    int limit = 100,
+    int page = 1,
+  }) async {
     final token = _authService.token;
     if (token == null) throw ApiException('Belum login.');
 
-    final uri = Uri.parse('${AuthService.baseUrl}$path').replace(
-      queryParameters: {'limit': '$limit', 'page': '$page'},
-    );
+    final uri = Uri.parse(
+      '${AuthService.baseUrl}$path',
+    ).replace(queryParameters: {'limit': '$limit', 'page': '$page'});
 
     final http.Response response;
     try {
@@ -45,7 +57,9 @@ class ApiClient {
     } on TimeoutException {
       throw ApiException('Koneksi ke server timeout. Periksa jaringan Anda.');
     } on SocketException {
-      throw ApiException('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
+      throw ApiException(
+        'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+      );
     } catch (_) {
       throw ApiException('Terjadi kesalahan saat mengambil data.');
     }
@@ -58,7 +72,9 @@ class ApiClient {
       throw ApiException('Gagal mengambil data (${response.statusCode}).');
     }
 
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final body = response.body.length >= 32 * 1024
+        ? await compute(_decodeJsonMapIsolate, response.body)
+        : jsonDecode(response.body) as Map<String, dynamic>;
     final rawData = (body['data'] as List?) ?? [];
     final data = rawData.cast<Map<String, dynamic>>();
 

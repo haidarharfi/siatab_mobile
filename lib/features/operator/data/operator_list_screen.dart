@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/shared/asset_detail_sheet.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_lottie_loading.dart';
 import '../../../core/widgets/verify_cards.dart';
 import '../../../data/water_asset_repository.dart';
 import '../../../models/water_asset.dart';
@@ -50,9 +52,9 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
   void _tambah() {
     final category = widget.category;
     if (category == null) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const EmbungFormScreen()),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const EmbungFormScreen()));
       return;
     }
     switch (category) {
@@ -61,17 +63,21 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
           MaterialPageRoute(builder: (_) => const IntakeSungaiFormScreen()),
         );
       case AssetCategory.pahAbsah:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const PahFormScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const PahFormScreen()));
       case AssetCategory.mataAir:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const MataAirFormScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const MataAirFormScreen()));
       case AssetCategory.sumur:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const SumurFormScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const SumurFormScreen()));
+      case AssetCategory.embung:
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const EmbungFormScreen()));
     }
   }
 
@@ -96,13 +102,20 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
     final filtered = assets.where(_matches).toList();
 
     final total = assets.length;
-    final verified = assets.where((a) => a.verifyKind == VerifyKind.verified).length;
-    final reverify = assets.where((a) => a.verifyKind == VerifyKind.reverify).length;
+    final verified = assets
+        .where((a) => a.verifyKind == VerifyKind.verified)
+        .length;
+    final reverify = assets
+        .where((a) => a.verifyKind == VerifyKind.reverify)
+        .length;
     final unverified = total - verified - reverify;
 
     // Embung: identitas navy sesuai spek (belum ada API/kategori).
     final title = category?.label ?? 'Embung';
-    final loading = category != null && repository.isCategoryLoading(category) && assets.isEmpty;
+    final loading =
+        category != null &&
+        repository.isCategoryLoading(category) &&
+        assets.isEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),
@@ -119,13 +132,33 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               children: [
-                OpMetricCard(title: 'Total Data', value: '$total', color: const Color(0xFF1976D2), soft: const Color(0xFFDCEBFB)),
+                OpMetricCard(
+                  title: 'Total Data',
+                  value: '$total',
+                  color: const Color(0xFF1976D2),
+                  soft: const Color(0xFFDCEBFB),
+                ),
                 const SizedBox(width: 10),
-                OpMetricCard(title: 'Terverifikasi', value: '$verified', color: AppColors.aktif, soft: AppColors.aktifSoft),
+                OpMetricCard(
+                  title: 'Terverifikasi',
+                  value: '$verified',
+                  color: AppColors.aktif,
+                  soft: AppColors.aktifSoft,
+                ),
                 const SizedBox(width: 10),
-                OpMetricCard(title: 'Verifikasi Ulang', value: '$reverify', color: const Color(0xFFEF6C00), soft: const Color(0xFFFBEEDF)),
+                OpMetricCard(
+                  title: 'Verifikasi Ulang',
+                  value: '$reverify',
+                  color: const Color(0xFFEF6C00),
+                  soft: const Color(0xFFFBEEDF),
+                ),
                 const SizedBox(width: 10),
-                OpMetricCard(title: 'Belum Verifikasi', value: '$unverified', color: const Color(0xFF7B93A0), soft: AppColors.surfaceAlt),
+                OpMetricCard(
+                  title: 'Belum Verifikasi',
+                  value: '$unverified',
+                  color: const Color(0xFF7B93A0),
+                  soft: AppColors.surfaceAlt,
+                ),
               ],
             ),
           ),
@@ -155,7 +188,8 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
                   OpFilterChip(
                     label: kind.label,
                     selected: _filter == kind,
-                    onTap: () => setState(() => _filter = _filter == kind ? null : kind),
+                    onTap: () =>
+                        setState(() => _filter = _filter == kind ? null : kind),
                   ),
                 ],
               ],
@@ -164,23 +198,23 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
           const SizedBox(height: 8),
           Expanded(
             child: loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const AppLottieLoading(size: 96, message: 'Memuat data...')
                 : filtered.isEmpty
-                    ? Center(
-                        child: Text(
-                          _query.isNotEmpty || _filter != null ? 'Data tidak ditemukan' : 'Belum ada data',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, i) => AssetVerifyCard(
-                          asset: filtered[i],
-                          onTap: () => _openDetail(filtered[i]),
-                        ),
-                      ),
+                ? AppEmptyState(
+                    compact: true,
+                    message: _query.isNotEmpty || _filter != null
+                        ? 'Data tidak ditemukan'
+                        : 'Belum ada data',
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, i) => AssetVerifyCard(
+                      asset: filtered[i],
+                      onTap: () => _openDetail(filtered[i]),
+                    ),
+                  ),
           ),
         ],
       ),

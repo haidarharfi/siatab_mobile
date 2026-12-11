@@ -24,7 +24,8 @@ class PahStep2Hujan extends StatelessWidget {
               label: 'Sistem Pengambilan Air',
               items: PahOptions.sistemPengambilan,
               value: form.sistemPengambilan,
-              onChanged: (v) => form.setDropdown(() => form.sistemPengambilan = v),
+              onChanged: (v) =>
+                  form.setDropdown(() => form.sistemPengambilan = v),
             ),
           ],
         ),
@@ -34,9 +35,24 @@ class PahStep2Hujan extends StatelessWidget {
           icon: Icons.cloud_outlined,
           accent: FormDesign.pah,
           children: [
-            OpTextField(label: 'Curah Hujan Rata-Rata (mm/thn)', controller: form.curahHujan, keyboardType: numType, hint: 'cth: 2500'),
-            OpTextField(label: 'Durasi Hujan Terlama (jam)', controller: form.durasiHujan, keyboardType: numType, hint: 'cth: 8'),
-            OpTextField(label: 'Luas Atap Penangkap (m²)', controller: form.luasAtap, keyboardType: numType, hint: 'cth: 120'),
+            OpTextField(
+              label: 'Curah Hujan Rata-Rata (mm/thn)',
+              controller: form.curahHujan,
+              keyboardType: numType,
+              hint: 'cth: 2500',
+            ),
+            OpTextField(
+              label: 'Durasi Hujan Terlama (jam)',
+              controller: form.durasiHujan,
+              keyboardType: numType,
+              hint: 'cth: 8',
+            ),
+            OpTextField(
+              label: 'Luas Atap Penangkap (m²)',
+              controller: form.luasAtap,
+              keyboardType: numType,
+              hint: 'cth: 120',
+            ),
           ],
         ),
       ],

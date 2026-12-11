@@ -19,9 +19,22 @@ class PahStep3Teknis extends StatelessWidget {
           icon: Icons.engineering_outlined,
           accent: FormDesign.pah,
           children: [
-            OpTextField(label: 'Tahun Mulai Pembangunan', controller: form.tahunMulai, keyboardType: TextInputType.number, hint: 'cth: 2022'),
-            OpTextField(label: 'Tahun Selesai Pembangunan', controller: form.tahunSelesai, keyboardType: TextInputType.number),
-            OpTextField(label: 'Tahun Rehabilitasi', controller: form.tahunRehab, keyboardType: TextInputType.number),
+            OpTextField(
+              label: 'Tahun Mulai Pembangunan',
+              controller: form.tahunMulai,
+              keyboardType: TextInputType.number,
+              hint: 'cth: 2022',
+            ),
+            OpTextField(
+              label: 'Tahun Selesai Pembangunan',
+              controller: form.tahunSelesai,
+              keyboardType: TextInputType.number,
+            ),
+            OpTextField(
+              label: 'Tahun Rehabilitasi',
+              controller: form.tahunRehab,
+              keyboardType: TextInputType.number,
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -31,8 +44,18 @@ class PahStep3Teknis extends StatelessWidget {
           accent: FormDesign.pah,
           children: [
             OpTextField(label: 'Status Tanah', controller: form.statusTanah),
-            OpTextField(label: 'Luas Bangunan (m²)', controller: form.luasBangunan, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
-            OpTextField(label: 'Jumlah Bangunan (unit)', controller: form.jumlahBangunan, keyboardType: TextInputType.number),
+            OpTextField(
+              label: 'Luas Bangunan (m²)',
+              controller: form.luasBangunan,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+            ),
+            OpTextField(
+              label: 'Jumlah Bangunan (unit)',
+              controller: form.jumlahBangunan,
+              keyboardType: TextInputType.number,
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -42,9 +65,20 @@ class PahStep3Teknis extends StatelessWidget {
           accent: FormDesign.pah,
           children: [
             OpTextField(label: 'Nama Lembaga', controller: form.namaLembaga),
-            OpTextField(label: 'Legalitas Badan Hukum', controller: form.legalitas),
-            OpTextField(label: 'Tahun Berdiri', controller: form.tahunBerdiri, keyboardType: TextInputType.number),
-            OpTextField(label: 'No. Kontak Ketua/Operator', controller: form.kontak, keyboardType: TextInputType.phone),
+            OpTextField(
+              label: 'Legalitas Badan Hukum',
+              controller: form.legalitas,
+            ),
+            OpTextField(
+              label: 'Tahun Berdiri',
+              controller: form.tahunBerdiri,
+              keyboardType: TextInputType.number,
+            ),
+            OpTextField(
+              label: 'No. Kontak Ketua/Operator',
+              controller: form.kontak,
+              keyboardType: TextInputType.phone,
+            ),
           ],
         ),
       ],

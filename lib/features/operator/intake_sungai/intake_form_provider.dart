@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/auth_service.dart';
 import '../shared/dokumen_mixin.dart';
 
 /// Opsi dropdown statis (dummy) untuk preview UI.
@@ -15,9 +16,20 @@ class IntakeOptions {
     'Lainnya',
   ];
   static const statusPekerjaan = ['Selesai', 'Dalam Pengerjaan', 'Belum Mulai'];
-  static const statusOperasi = ['Operasi', 'Tidak Operasi', 'Rusak', 'Rehabilitasi'];
+  static const statusOperasi = [
+    'Operasi',
+    'Tidak Operasi',
+    'Rusak',
+    'Rehabilitasi',
+  ];
   static const jenisSistem = ['SPAB', 'SPAM', 'Lainnya'];
-  static const taggingProject = ['-', 'Pekerjaan Umum', 'Hibah', 'APBN', 'APBD'];
+  static const taggingProject = [
+    '-',
+    'Pekerjaan Umum',
+    'Hibah',
+    'APBN',
+    'APBD',
+  ];
   static const namaBalai = [
     'BBWS BENGAWAN SOLO',
     'BBWS BRANTAS',
@@ -25,7 +37,11 @@ class IntakeOptions {
     'BBWS CITARUM',
     'BWS SUMATERA III',
   ];
-  static const namaWs = ['WS Bengawan Solo', 'WS Brantas', 'WS Cidanau-Ciujung'];
+  static const namaWs = [
+    'WS Bengawan Solo',
+    'WS Brantas',
+    'WS Cidanau-Ciujung',
+  ];
   static const namaDas = ['DAS Bengawan Solo', 'DAS Brantas', 'DAS Citarum'];
   static const kewenangan = ['Pusat', 'Provinsi', 'Kabupaten/Kota'];
   static const lintasKewenangan = ['Ya', 'Tidak'];
@@ -43,6 +59,16 @@ class IntakeOptions {
 /// State terpusat untuk wizard "Tambah Data Air Baku — Intake Sungai".
 /// Murni UI state (belum ada submit API).
 class IntakeFormProvider extends ChangeNotifier with DokumenMixin {
+  IntakeFormProvider({AuthService? auth})
+    : _lockedBalai = auth?.isOperator == true ? auth?.balaiNama : null {
+    namaBalai = _lockedBalai;
+  }
+
+  /// Balai akun operator yang tidak boleh diubah (null untuk admin).
+  final String? _lockedBalai;
+
+  bool get balaiLocked => _lockedBalai != null;
+
   // ---- Step 1: info dasar ----
   final kodeIntegrasi = TextEditingController(text: 'Auto dari sistem');
   final namaSungai = TextEditingController();
@@ -120,11 +146,18 @@ class IntakeFormProvider extends ChangeNotifier with DokumenMixin {
 
   /// Kesimpulan otomatis berdasarkan kondisi terburuk.
   String get kesimpulanKondisi {
-    final values = [kondisiIntake, kondisiReservoir, kondisiPompa, kondisiPenggerak];
+    final values = [
+      kondisiIntake,
+      kondisiReservoir,
+      kondisiPompa,
+      kondisiPenggerak,
+    ];
     if (values.every((v) => v == null)) return 'Belum dinilai';
-    if (values.any((v) => v == 'Rusak Berat')) return 'Rusak Berat — Perlu Penanganan Segera';
+    if (values.any((v) => v == 'Rusak Berat'))
+      return 'Rusak Berat — Perlu Penanganan Segera';
     if (values.any((v) => v == 'Rusak Ringan')) return 'Perlu Pemeliharaan';
-    if (values.where((v) => v != null).every((v) => v == 'Baik')) return 'Berfungsi Baik';
+    if (values.where((v) => v != null).every((v) => v == 'Baik'))
+      return 'Berfungsi Baik';
     return 'Sebagian belum dinilai';
   }
 
@@ -155,14 +188,44 @@ class IntakeFormProvider extends ChangeNotifier with DokumenMixin {
 
   void reset() {
     for (final c in [
-      namaSungai, namaSistem, namaObjek, keteranganOperasi, nomorPerpres,
-      lat, lng, elevasi, jiwa, debit, luasDta, kapasitasTampungan,
-      tahunMulaiPembangunan, tahunSelesaiPembangunan, tahunRehabilitasi,
-      headPompa, listrikKva, solarKva, gensetKva, biayaOperasional, q90,
-      debitPengambilan, idleCapacity, panjangJaringan, reservoar, hidranUmum,
-      statusTanah, luasBangunan, namaLembaga, legalitas, tahunBerdiri,
-      kontakOperator, ketIntake, ketReservoir, ketPompa, ketPenggerak,
-      instansiPembangun, kodeBmn,
+      namaSungai,
+      namaSistem,
+      namaObjek,
+      keteranganOperasi,
+      nomorPerpres,
+      lat,
+      lng,
+      elevasi,
+      jiwa,
+      debit,
+      luasDta,
+      kapasitasTampungan,
+      tahunMulaiPembangunan,
+      tahunSelesaiPembangunan,
+      tahunRehabilitasi,
+      headPompa,
+      listrikKva,
+      solarKva,
+      gensetKva,
+      biayaOperasional,
+      q90,
+      debitPengambilan,
+      idleCapacity,
+      panjangJaringan,
+      reservoar,
+      hidranUmum,
+      statusTanah,
+      luasBangunan,
+      namaLembaga,
+      legalitas,
+      tahunBerdiri,
+      kontakOperator,
+      ketIntake,
+      ketReservoir,
+      ketPompa,
+      ketPenggerak,
+      instansiPembangun,
+      kodeBmn,
     ]) {
       c.clear();
     }
@@ -173,7 +236,7 @@ class IntakeFormProvider extends ChangeNotifier with DokumenMixin {
     taggingProject = null;
     jenisSistem = null;
     tglMulaiOperasi = null;
-    namaBalai = null;
+    namaBalai = _lockedBalai;
     namaWs = null;
     namaDas = null;
     kewenangan = null;
@@ -205,14 +268,45 @@ class IntakeFormProvider extends ChangeNotifier with DokumenMixin {
   @override
   void dispose() {
     for (final c in [
-      kodeIntegrasi, namaSungai, namaSistem, namaObjek, keteranganOperasi,
-      nomorPerpres, lat, lng, elevasi, jiwa, debit, luasDta,
-      kapasitasTampungan, tahunMulaiPembangunan, tahunSelesaiPembangunan,
-      tahunRehabilitasi, headPompa, listrikKva, solarKva, gensetKva,
-      biayaOperasional, q90, debitPengambilan, idleCapacity, panjangJaringan,
-      reservoar, hidranUmum, statusTanah, luasBangunan, namaLembaga, legalitas,
-      tahunBerdiri, kontakOperator, ketIntake, ketReservoir, ketPompa,
-      ketPenggerak, instansiPembangun, kodeBmn,
+      kodeIntegrasi,
+      namaSungai,
+      namaSistem,
+      namaObjek,
+      keteranganOperasi,
+      nomorPerpres,
+      lat,
+      lng,
+      elevasi,
+      jiwa,
+      debit,
+      luasDta,
+      kapasitasTampungan,
+      tahunMulaiPembangunan,
+      tahunSelesaiPembangunan,
+      tahunRehabilitasi,
+      headPompa,
+      listrikKva,
+      solarKva,
+      gensetKva,
+      biayaOperasional,
+      q90,
+      debitPengambilan,
+      idleCapacity,
+      panjangJaringan,
+      reservoar,
+      hidranUmum,
+      statusTanah,
+      luasBangunan,
+      namaLembaga,
+      legalitas,
+      tahunBerdiri,
+      kontakOperator,
+      ketIntake,
+      ketReservoir,
+      ketPompa,
+      ketPenggerak,
+      instansiPembangun,
+      kodeBmn,
     ]) {
       c.dispose();
     }

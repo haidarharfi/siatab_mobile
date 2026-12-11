@@ -45,3 +45,17 @@ app.*.map.json
 /android/app/release
 # Widget Preview related
 .widget_preview/
+
+# Postman collection berisi kredensial - jangan di-push
+/SIATAB V2 - WRDC.postman_collection*.json
+
+# File scratch/screenshot lokal
+/login_page.dart
+/splash_page.dart
+/image.png
+
+# Dokumentasi lokal (tidak di-push)
+/desain_form_operator.md
+/operator_sumur_siatab_mobile.md
+/pahabsah.md
+/spesifikasi_modul_operator_*.md

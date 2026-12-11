@@ -39,19 +39,29 @@ ThemeData buildOperatorTheme() {
     scaffoldBackgroundColor: OpDark.background,
   );
 
-  final textTheme = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).copyWith(
-    titleLarge: GoogleFonts.plusJakartaSans(
-      fontSize: 22, fontWeight: FontWeight.w700,
-      letterSpacing: -0.3, color: OpDark.textMain,
+  final textTheme = GoogleFonts.interTextTheme(base.textTheme).copyWith(
+    titleLarge: GoogleFonts.inter(
+      fontSize: 22,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.3,
+      color: OpDark.textMain,
     ),
-    titleMedium: GoogleFonts.plusJakartaSans(
-      fontSize: 16, fontWeight: FontWeight.w600, color: OpDark.textMain,
+    titleMedium: GoogleFonts.inter(
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+      color: OpDark.textMain,
     ),
-    bodyMedium: GoogleFonts.plusJakartaSans(
-      fontSize: 14, color: OpDark.textMuted, height: 1.4,
+    bodyMedium: GoogleFonts.inter(
+      fontSize: 14,
+      color: OpDark.textMuted,
+      height: 1.4,
     ),
-    bodySmall: GoogleFonts.plusJakartaSans(fontSize: 12, color: OpDark.textMuted),
-    labelLarge: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600, color: OpDark.textMain),
+    bodySmall: GoogleFonts.inter(fontSize: 12, color: OpDark.textMuted),
+    labelLarge: GoogleFonts.inter(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      color: OpDark.textMain,
+    ),
   );
 
   return base.copyWith(
@@ -62,8 +72,10 @@ ThemeData buildOperatorTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: GoogleFonts.plusJakartaSans(
-        fontSize: 18, fontWeight: FontWeight.w700, color: OpDark.textMain,
+      titleTextStyle: GoogleFonts.inter(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: OpDark.textMain,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -90,8 +102,11 @@ ThemeData buildOperatorTheme() {
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: OpDark.danger, width: 1.6),
       ),
-      labelStyle: GoogleFonts.plusJakartaSans(color: OpDark.textMuted, fontSize: 14),
-      hintStyle: GoogleFonts.plusJakartaSans(color: OpDark.textMuted.withValues(alpha: 0.6), fontSize: 13.5),
+      labelStyle: GoogleFonts.inter(color: OpDark.textMuted, fontSize: 14),
+      hintStyle: GoogleFonts.inter(
+        color: OpDark.textMuted.withValues(alpha: 0.6),
+        fontSize: 13.5,
+      ),
       prefixIconColor: OpDark.textMuted,
       suffixIconColor: OpDark.textMuted,
     ),
@@ -101,7 +116,7 @@ ThemeData buildOperatorTheme() {
         foregroundColor: const Color(0xFF06202E),
         minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -110,25 +125,29 @@ ThemeData buildOperatorTheme() {
         minimumSize: const Size.fromHeight(52),
         side: const BorderSide(color: OpDark.border, width: 1.2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
     tabBarTheme: TabBarThemeData(
       labelColor: OpDark.textMain,
       unselectedLabelColor: OpDark.textMuted,
       indicatorColor: OpDark.accent,
-      labelStyle: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w700),
-      unselectedLabelStyle: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w500),
+      labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700),
+      unselectedLabelStyle: GoogleFonts.inter(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+      ),
     ),
     dividerTheme: const DividerThemeData(color: OpDark.border, space: 1),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: OpDark.cardAlt,
-      contentTextStyle: GoogleFonts.plusJakartaSans(color: OpDark.textMain, fontSize: 13.5),
+      contentTextStyle: GoogleFonts.inter(
+        color: OpDark.textMain,
+        fontSize: 13.5,
+      ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       behavior: SnackBarBehavior.floating,
     ),
-    datePickerTheme: const DatePickerThemeData(
-      backgroundColor: OpDark.card,
-    ),
+    datePickerTheme: const DatePickerThemeData(backgroundColor: OpDark.card),
   );
 }

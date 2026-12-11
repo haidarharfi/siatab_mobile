@@ -2,56 +2,75 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-enum AssetCategory { sumur, mataAir, intakeSungai, pahAbsah }
+enum AssetCategory { sumur, mataAir, intakeSungai, pahAbsah, embung }
 
 /// Status verifikasi yang dinormalisasi untuk badge list operator.
 enum VerifyKind { verified, reverify, unverified }
 
 extension VerifyKindInfo on VerifyKind {
   String get label => switch (this) {
-        VerifyKind.verified => 'Terverifikasi',
-        VerifyKind.reverify => 'Verifikasi Ulang',
-        VerifyKind.unverified => 'Belum Terverifikasi',
-      };
+    VerifyKind.verified => 'Terverifikasi',
+    VerifyKind.reverify => 'Verifikasi Ulang',
+    VerifyKind.unverified => 'Belum Terverifikasi',
+  };
 }
 
 extension AssetCategoryInfo on AssetCategory {
   String get label => switch (this) {
-        AssetCategory.sumur => 'Sumur',
-        AssetCategory.mataAir => 'Mata Air',
-        AssetCategory.intakeSungai => 'Intake Sungai',
-        AssetCategory.pahAbsah => 'PAH-ABSAH',
-      };
+    AssetCategory.sumur => 'Sumur',
+    AssetCategory.mataAir => 'Mata Air',
+    AssetCategory.intakeSungai => 'Intake Sungai',
+    AssetCategory.pahAbsah => 'PAH-ABSAH',
+    AssetCategory.embung => 'Embung',
+  };
 
   String get apiPath => switch (this) {
-        AssetCategory.sumur => '/api/v2/private/sumur/',
-        AssetCategory.mataAir => '/api/v2/private/mataAir/',
-        AssetCategory.intakeSungai => '/api/v2/private/sungai/',
-        AssetCategory.pahAbsah => '/api/v2/private/penampunganAirHujan/',
-      };
+    AssetCategory.sumur => '/api/v2/private/sumur/',
+    AssetCategory.mataAir => '/api/v2/private/mataAir/',
+    AssetCategory.intakeSungai => '/api/v2/private/sungai/',
+    AssetCategory.pahAbsah => '/api/v2/private/penampunganAirHujan/',
+    AssetCategory.embung => '/api/data/embung',
+  };
+
+  String get publicApiPath => switch (this) {
+    AssetCategory.sumur => '/api/public/sumur/',
+    AssetCategory.mataAir => '/api/public/mataAir',
+    AssetCategory.intakeSungai => '/api/public/sungai',
+    AssetCategory.pahAbsah => '/api/public/penampunganAirHujan',
+    AssetCategory.embung => '/api/data/embung',
+  };
 
   Color get color => switch (this) {
-        AssetCategory.sumur => const Color(0xFF2E7D32),
-        AssetCategory.mataAir => const Color(0xFF1565C0),
-        AssetCategory.intakeSungai => const Color(0xFF12897E),
-        AssetCategory.pahAbsah => const Color(0xFF7E57C2),
-      };
+    AssetCategory.sumur => const Color(0xFF10B981),
+    AssetCategory.mataAir => const Color(0xFF0EA5E9),
+    AssetCategory.intakeSungai => const Color(0xFF14B8A6),
+    AssetCategory.pahAbsah => const Color(0xFF8B5CF6),
+    AssetCategory.embung => const Color(0xFF0F3D7A),
+  };
 
   Color get softColor => switch (this) {
-        AssetCategory.sumur => const Color(0xFFE1F5E8),
-        AssetCategory.mataAir => const Color(0xFFDCEBFB),
-        AssetCategory.intakeSungai => const Color(0xFFDBF1EE),
-        AssetCategory.pahAbsah => const Color(0xFFEAE2F7),
-      };
+    AssetCategory.sumur => const Color(0xFFECFDF5),
+    AssetCategory.mataAir => const Color(0xFFE0F2FE),
+    AssetCategory.intakeSungai => const Color(0xFFCCFBF1),
+    AssetCategory.pahAbsah => const Color(0xFFEDE9FE),
+    AssetCategory.embung => const Color(0xFFE8EFF9),
+  };
 
   IconData get icon => switch (this) {
-        AssetCategory.sumur => Icons.water_drop,
-        AssetCategory.mataAir => Icons.waves_rounded,
-        AssetCategory.intakeSungai => Icons.water,
-        AssetCategory.pahAbsah => Icons.cloud_outlined,
-      };
+    AssetCategory.sumur => Icons.water_drop,
+    AssetCategory.mataAir => Icons.waves_rounded,
+    AssetCategory.intakeSungai => Icons.water,
+    AssetCategory.pahAbsah => Icons.cloud_outlined,
+    AssetCategory.embung => Icons.water_damage_outlined,
+  };
 
   bool get supportsPagination => this != AssetCategory.pahAbsah;
+
+  /// Embung hanya tersedia untuk pengguna login (endpoint privat).
+  bool get supportsPublic => this != AssetCategory.embung;
+
+  /// Embung sementara belum di-fetch dari jaringan sampai API khusus tersedia.
+  bool get supportsRemote => this != AssetCategory.embung;
 }
 
 class WaterAsset {
@@ -63,6 +82,9 @@ class WaterAsset {
     required this.lng,
     required this.statusOperasi,
     this.debit,
+    this.debitPompa,
+    this.luasLayananAwal,
+    this.luasLayananSaatIni,
     this.manfaatJiwa,
     this.provinsi,
     this.kota,
@@ -87,6 +109,9 @@ class WaterAsset {
   final double lng;
   final String? statusOperasi;
   final double? debit;
+  final double? debitPompa;
+  final double? luasLayananAwal;
+  final double? luasLayananSaatIni;
   final num? manfaatJiwa;
   final String? provinsi;
   final String? kota;
@@ -120,12 +145,23 @@ class WaterAsset {
   final double? dataFilled;
 
   String get alamat {
-    final parts = [kelurahan, kecamatan, kota, provinsi].where((p) => p != null && p.isNotEmpty);
+    final parts = [
+      kelurahan,
+      kecamatan,
+      kota,
+      provinsi,
+    ].where((p) => p != null && p.isNotEmpty);
     return parts.isEmpty ? '-' : parts.join(', ');
   }
 
   bool get hasValidCoordinates =>
-      lat.isFinite && lng.isFinite && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 && !(lat == 0 && lng == 0);
+      lat.isFinite &&
+      lng.isFinite &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lng >= -180 &&
+      lng <= 180 &&
+      !(lat == 0 && lng == 0);
 
   /// Pemetaan 3 badge standar: Terverifikasi / Verifikasi Ulang / Belum.
   VerifyKind get verifyKind {
@@ -146,7 +182,8 @@ class WaterAsset {
     return double.tryParse(value.toString());
   }
 
-  static String _idFor(AssetCategory category, dynamic rawId) => '${category.name}-$rawId';
+  static String _idFor(AssetCategory category, dynamic rawId) =>
+      '${category.name}-$rawId';
 
   /// Menghitung jumlah catatan dari string JSON `verify_note` API.
   static int _noteCount(dynamic value) {
@@ -167,6 +204,29 @@ class WaterAsset {
   static String? _kodeIntegrasi(Map<String, dynamic> json) =>
       (json['kode_integrasi'] ?? json['kodefikasi']) as String?;
 
+  static String? _pickString(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      final value = json[key];
+      if (value is String && value.trim().isNotEmpty) return value;
+    }
+    return null;
+  }
+
+  static String? _pickName(
+    Map<String, dynamic> json,
+    List<String> mapKeys,
+    List<String> stringKeys,
+  ) {
+    for (final key in mapKeys) {
+      final node = json[key];
+      if (node is Map<String, dynamic>) {
+        final name = node['nama'];
+        if (name is String && name.trim().isNotEmpty) return name;
+      }
+    }
+    return _pickString(json, stringKeys);
+  }
+
   factory WaterAsset.fromSumur(Map<String, dynamic> json) {
     return WaterAsset(
       id: _idFor(AssetCategory.sumur, json['id']),
@@ -177,13 +237,42 @@ class WaterAsset {
       lat: _toDouble(json['lat']) ?? 0,
       lng: _toDouble(json['lng']) ?? 0,
       statusOperasi: json['status_operasi'] as String?,
-      debit: _toDouble(json['debit_andalan']) ?? _toDouble(json['debit_awal']),
-      manfaatJiwa: json['manfaat_jiwa'] is num ? json['manfaat_jiwa'] as num : num.tryParse('${json['manfaat_jiwa']}'),
-      provinsi: json['wrdc_provinsi'] as String?,
-      kota: json['wrdc_kabupaten'] as String?,
-      kecamatan: json['wrdc_kecamatan'] as String?,
-      kelurahan: json['wrdc_desa'] as String?,
-      balai: (json['balai'] as Map<String, dynamic>?)?['nama'] as String?,
+      debit:
+          _toDouble(json['debit_andalan']) ??
+          _toDouble(json['debit_pompa']) ??
+          _toDouble(json['debit_awal']),
+      debitPompa:
+          _toDouble(json['debit_pompa']) ?? _toDouble(json['debit_andalan']),
+      luasLayananAwal:
+          _toDouble(json['manfaat_luas_di_awal']) ??
+          _toDouble(json['luas_layanan_awal']),
+      luasLayananSaatIni:
+          _toDouble(json['manfaat_luas_di_saat_ini']) ??
+          _toDouble(json['luas_layanan_saat_ini']),
+      manfaatJiwa: json['manfaat_jiwa'] is num
+          ? json['manfaat_jiwa'] as num
+          : num.tryParse('${json['manfaat_jiwa']}'),
+      provinsi: _pickName(
+        json,
+        const ['provinsi'],
+        const ['wrdc_provinsi', 'nm_provinsi'],
+      ),
+      kota: _pickName(
+        json,
+        const ['kota'],
+        const ['wrdc_kabupaten', 'nm_kota'],
+      ),
+      kecamatan: _pickName(
+        json,
+        const ['kecamatan'],
+        const ['wrdc_kecamatan', 'nm_kecamatan'],
+      ),
+      kelurahan: _pickName(
+        json,
+        const ['kelurahan'],
+        const ['wrdc_desa', 'nm_kelurahan'],
+      ),
+      balai: _pickName(json, const ['balai'], const ['nm_balai']),
       fotoUrl: json['aset_foto'] as String?,
       kodeSumur: json['kode_sumur'] as String?,
       fungsiSumur: json['fungsi_sumur'] as String?,
@@ -205,12 +294,14 @@ class WaterAsset {
       lng: _toDouble(json['lng']) ?? 0,
       statusOperasi: json['status_operasi'] as String?,
       debit: _toDouble(json['manfaat_debit']),
-      manfaatJiwa: json['manfaat_jiwa'] is num ? json['manfaat_jiwa'] as num : num.tryParse('${json['manfaat_jiwa']}'),
-      provinsi: (json['provinsi'] as Map<String, dynamic>?)?['nama'] as String?,
-      kota: (json['kota'] as Map<String, dynamic>?)?['nama'] as String?,
-      kecamatan: (json['kecamatan'] as Map<String, dynamic>?)?['nama'] as String?,
-      kelurahan: (json['kelurahan'] as Map<String, dynamic>?)?['nama'] as String?,
-      balai: (json['balai'] as Map<String, dynamic>?)?['nama'] as String?,
+      manfaatJiwa: json['manfaat_jiwa'] is num
+          ? json['manfaat_jiwa'] as num
+          : num.tryParse('${json['manfaat_jiwa']}'),
+      provinsi: _pickName(json, const ['provinsi'], const ['nm_provinsi']),
+      kota: _pickName(json, const ['kota'], const ['nm_kota']),
+      kecamatan: _pickName(json, const ['kecamatan'], const ['nm_kecamatan']),
+      kelurahan: _pickName(json, const ['kelurahan'], const ['nm_kelurahan']),
+      balai: _pickName(json, const ['balai'], const ['nm_balai']),
       fotoUrl: json['aset_foto'] as String?,
       namaCat: json['nama_cat'] as String?,
       verifyStatus: json['verify_status'] as String?,
@@ -224,18 +315,23 @@ class WaterAsset {
     return WaterAsset(
       id: _idFor(AssetCategory.intakeSungai, json['id']),
       category: AssetCategory.intakeSungai,
-      name: (json['nama_objek'] as String?) ?? (json['nama_sungai'] as String?) ?? 'Intake #${json['id']}',
+      name:
+          (json['nama_objek'] as String?) ??
+          (json['nama_sungai'] as String?) ??
+          'Intake #${json['id']}',
       namaSistem: json['nama_sistem'] as String?,
       lat: _toDouble(json['lat']) ?? 0,
       lng: _toDouble(json['lng']) ?? 0,
       statusOperasi: json['status_operasi'] as String?,
       debit: _toDouble(json['manfaat_debit']),
-      manfaatJiwa: json['manfaat_jiwa'] is num ? json['manfaat_jiwa'] as num : num.tryParse('${json['manfaat_jiwa']}'),
-      provinsi: (json['provinsi'] as Map<String, dynamic>?)?['nama'] as String?,
-      kota: (json['kota'] as Map<String, dynamic>?)?['nama'] as String?,
-      kecamatan: (json['kecamatan'] as Map<String, dynamic>?)?['nama'] as String?,
-      kelurahan: (json['kelurahan'] as Map<String, dynamic>?)?['nama'] as String?,
-      balai: (json['balai'] as Map<String, dynamic>?)?['nama'] as String?,
+      manfaatJiwa: json['manfaat_jiwa'] is num
+          ? json['manfaat_jiwa'] as num
+          : num.tryParse('${json['manfaat_jiwa']}'),
+      provinsi: _pickName(json, const ['provinsi'], const ['nm_provinsi']),
+      kota: _pickName(json, const ['kota'], const ['nm_kota']),
+      kecamatan: _pickName(json, const ['kecamatan'], const ['nm_kecamatan']),
+      kelurahan: _pickName(json, const ['kelurahan'], const ['nm_kelurahan']),
+      balai: _pickName(json, const ['balai'], const ['nm_balai']),
       fotoUrl: json['aset_foto'] as String?,
       verifyStatus: json['verify_status'] as String?,
       verifyNoteCount: _noteCount(json['verify_note']),
@@ -252,11 +348,11 @@ class WaterAsset {
       lat: _toDouble(json['lat']) ?? 0,
       lng: _toDouble(json['lng']) ?? 0,
       statusOperasi: json['status_operasi'] as String?,
-      provinsi: json['nm_provinsi'] as String?,
-      kota: json['nm_kota'] as String?,
-      kecamatan: json['nm_kecamatan'] as String?,
-      kelurahan: json['nm_kelurahan'] as String?,
-      balai: json['nm_balai'] as String?,
+      provinsi: _pickName(json, const ['provinsi'], const ['nm_provinsi']),
+      kota: _pickName(json, const ['kota'], const ['nm_kota']),
+      kecamatan: _pickName(json, const ['kecamatan'], const ['nm_kecamatan']),
+      kelurahan: _pickName(json, const ['kelurahan'], const ['nm_kelurahan']),
+      balai: _pickName(json, const ['balai'], const ['nm_balai']),
       fotoUrl: json['aset_foto'] as String?,
       verifyStatus: json['verify_status'] as String?,
       verifyNoteCount: _noteCount(json['verify_note']),
@@ -265,12 +361,62 @@ class WaterAsset {
     );
   }
 
-  factory WaterAsset.fromJson(AssetCategory category, Map<String, dynamic> json) {
+  factory WaterAsset.fromEmbung(Map<String, dynamic> json) {
+    final name = _pickString(json, const ['nama_embung', 'nama_objek', 'nama']);
+    return WaterAsset(
+      id: _idFor(AssetCategory.embung, json['id']),
+      category: AssetCategory.embung,
+      name: name ?? 'Embung #${json['id']}',
+      lat: _toDouble(json['lat']) ?? _toDouble(json['latitude']) ?? 0,
+      lng: _toDouble(json['lng']) ?? _toDouble(json['longitude']) ?? 0,
+      statusOperasi: json['status_operasi'] as String?,
+      debit:
+          _toDouble(json['manfaat_debit']) ??
+          _toDouble(json['debit']) ??
+          _toDouble(json['volume']),
+      manfaatJiwa: json['manfaat_jiwa'] is num
+          ? json['manfaat_jiwa'] as num
+          : num.tryParse('${json['manfaat_jiwa']}'),
+      provinsi: _pickName(
+        json,
+        const ['provinsi'],
+        const ['nm_provinsi', 'wrdc_provinsi'],
+      ),
+      kota: _pickName(
+        json,
+        const ['kota', 'kabupaten'],
+        const ['nm_kota', 'nm_kabupaten', 'wrdc_kabupaten'],
+      ),
+      kecamatan: _pickName(
+        json,
+        const ['kecamatan'],
+        const ['nm_kecamatan', 'wrdc_kecamatan'],
+      ),
+      kelurahan: _pickName(
+        json,
+        const ['kelurahan', 'desa'],
+        const ['nm_kelurahan', 'nm_desa', 'wrdc_desa'],
+      ),
+      balai: _pickName(json, const ['balai'], const ['nm_balai', 'nama_balai']),
+      fotoUrl: json['aset_foto'] as String?,
+      namaCat: json['nama_cat'] as String?,
+      verifyStatus: json['verify_status'] as String?,
+      verifyNoteCount: _noteCount(json['verify_note']),
+      kodeIntegrasi: _kodeIntegrasi(json),
+      dataFilled: _toDouble(json['data_filled_percentage']),
+    );
+  }
+
+  factory WaterAsset.fromJson(
+    AssetCategory category,
+    Map<String, dynamic> json,
+  ) {
     return switch (category) {
       AssetCategory.sumur => WaterAsset.fromSumur(json),
       AssetCategory.mataAir => WaterAsset.fromMataAir(json),
       AssetCategory.intakeSungai => WaterAsset.fromSungai(json),
       AssetCategory.pahAbsah => WaterAsset.fromPahAbsah(json),
+      AssetCategory.embung => WaterAsset.fromEmbung(json),
     };
   }
 }

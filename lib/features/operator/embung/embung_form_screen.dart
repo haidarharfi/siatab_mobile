@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/app_success_overlay.dart';
+import '../../../data/auth_service.dart';
 import '../shared/form_design.dart';
 import '../shared/operator_form_scaffold.dart';
 import 'embung_form_provider.dart';
@@ -46,7 +48,9 @@ class _EmbungFormScreenState extends State<EmbungFormScreen>
       _tabController.animateTo(_tabController.index + 1);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lengkapi field bertanda * sebelum lanjut.')),
+        const SnackBar(
+          content: Text('Lengkapi field bertanda * sebelum lanjut.'),
+        ),
       );
     }
   }
@@ -58,18 +62,26 @@ class _EmbungFormScreenState extends State<EmbungFormScreen>
     }
     if (!valid) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Masih ada field wajib yang kosong. Periksa tiap tab.')),
+        const SnackBar(
+          content: Text('Masih ada field wajib yang kosong. Periksa tiap tab.'),
+        ),
       );
     }
     return valid;
   }
 
-  void _simpan() {
+  Future<void> _simpan() async {
     if (!_validasiSemua()) return;
     final docs = context.read<EmbungFormProvider>().dokumenTotal;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Draft Embung tersimpan di HP ($docs berkas, belum kirim ke server).')),
+      SnackBar(
+        content: Text(
+          'Draft Embung tersimpan di HP ($docs berkas, belum kirim ke server).',
+        ),
+      ),
     );
+    await showSuccessOverlay(context, message: 'Draft Embung tersimpan');
+    if (!mounted) return;
     Navigator.of(context).maybePop();
   }
 
@@ -81,8 +93,14 @@ class _EmbungFormScreenState extends State<EmbungFormScreen>
         title: const Text('Batalkan isian?'),
         content: const Text('Progres yang sudah diisi akan hilang.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Tetap di sini')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Ya, batal')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Tetap di sini'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Ya, batal'),
+          ),
         ],
       ),
     );
@@ -92,7 +110,8 @@ class _EmbungFormScreenState extends State<EmbungFormScreen>
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => EmbungFormProvider(),
+      create: (context) =>
+          EmbungFormProvider(auth: context.read<AuthService>()),
       child: Builder(
         builder: (context) => OperatorFormScaffold(
           title: 'Tambah Embung',
@@ -100,10 +119,22 @@ class _EmbungFormScreenState extends State<EmbungFormScreen>
           tabs: _tabs,
           tabController: _tabController,
           tabBodies: [
-            OperatorStepBody(formKey: _formKeys[0], child: const EmbungStep1Info()),
-            OperatorStepBody(formKey: _formKeys[1], child: const EmbungStep2Teknis()),
-            OperatorStepBody(formKey: _formKeys[2], child: const EmbungStep3Manfaat()),
-            OperatorStepBody(formKey: _formKeys[3], child: const EmbungStep4Konstruksi()),
+            OperatorStepBody(
+              formKey: _formKeys[0],
+              child: const EmbungStep1Info(),
+            ),
+            OperatorStepBody(
+              formKey: _formKeys[1],
+              child: const EmbungStep2Teknis(),
+            ),
+            OperatorStepBody(
+              formKey: _formKeys[2],
+              child: const EmbungStep3Manfaat(),
+            ),
+            OperatorStepBody(
+              formKey: _formKeys[3],
+              child: const EmbungStep4Konstruksi(),
+            ),
           ],
           isFirst: _isFirst,
           isLast: _isLast,

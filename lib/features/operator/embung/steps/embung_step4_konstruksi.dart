@@ -48,26 +48,45 @@ class EmbungStep4Konstruksi extends StatelessWidget {
           icon: Icons.construction_outlined,
           accent: FormDesign.embung,
           children: [
-            OpTextField(label: 'Konsultan Desain', controller: form.konsultanDesain),
+            OpTextField(
+              label: 'Konsultan Desain',
+              controller: form.konsultanDesain,
+            ),
             OpTextField(
               label: 'Tanggal Desain',
               readOnly: true,
               controller: form.tglDesainLabel,
               hint: 'Pilih tanggal',
               suffix: const Icon(Icons.calendar_month_outlined, size: 20),
-              onTap: () => _pilihTanggal(context, form.tglDesain, form.setTglDesain),
+              onTap: () =>
+                  _pilihTanggal(context, form.tglDesain, form.setTglDesain),
             ),
-            OpTextField(label: 'Pelaksanaan Desain', controller: form.pelaksanaDesain),
-            OpTextField(label: 'Konsultan Supervisi', controller: form.supervisi),
+            OpTextField(
+              label: 'Pelaksanaan Desain',
+              controller: form.pelaksanaDesain,
+            ),
+            OpTextField(
+              label: 'Konsultan Supervisi',
+              controller: form.supervisi,
+            ),
             OpTextField(label: 'Kontraktor', controller: form.kontraktor),
-            OpTextField(label: 'Biaya (Rp)', controller: form.biaya, keyboardType: TextInputType.number, hint: 'cth: 2500000000'),
+            OpTextField(
+              label: 'Biaya (Rp)',
+              controller: form.biaya,
+              keyboardType: TextInputType.number,
+              hint: 'cth: 2500000000',
+            ),
             OpTextField(
               label: 'Tanggal Masa Pelaksanaan',
               readOnly: true,
               controller: form.tglPelaksanaanLabel,
               hint: 'Pilih tanggal',
               suffix: const Icon(Icons.calendar_month_outlined, size: 20),
-              onTap: () => _pilihTanggal(context, form.tglPelaksanaan, form.setTglPelaksanaan),
+              onTap: () => _pilihTanggal(
+                context,
+                form.tglPelaksanaan,
+                form.setTglPelaksanaan,
+              ),
             ),
             OpTextField(
               label: 'Tanggal Konstruksi',
@@ -75,7 +94,11 @@ class EmbungStep4Konstruksi extends StatelessWidget {
               controller: form.tglKonstruksiLabel,
               hint: 'Pilih tanggal',
               suffix: const Icon(Icons.calendar_month_outlined, size: 20),
-              onTap: () => _pilihTanggal(context, form.tglKonstruksi, form.setTglKonstruksi),
+              onTap: () => _pilihTanggal(
+                context,
+                form.tglKonstruksi,
+                form.setTglKonstruksi,
+              ),
             ),
             OpTextField(
               label: 'Tanggal Peresmian',
@@ -83,15 +106,24 @@ class EmbungStep4Konstruksi extends StatelessWidget {
               controller: form.tglPeresmianLabel,
               hint: 'Pilih tanggal',
               suffix: const Icon(Icons.calendar_month_outlined, size: 20),
-              onTap: () => _pilihTanggal(context, form.tglPeresmian, form.setTglPeresmian),
+              onTap: () => _pilihTanggal(
+                context,
+                form.tglPeresmian,
+                form.setTglPeresmian,
+              ),
             ),
-            OpTextField(label: 'Tahun Rehab Terakhir', controller: form.tahunRehab, keyboardType: TextInputType.number),
+            OpTextField(
+              label: 'Tahun Rehab Terakhir',
+              controller: form.tahunRehab,
+              keyboardType: TextInputType.number,
+            ),
           ],
         ),
         const SizedBox(height: 12),
         OpSectionCard(
           title: 'File & Dokumentasi',
-          subtitle: '${form.dokumenKategoriTerisi}/${form.dokumen.length} kategori • ${form.dokumenTotal} berkas • maks 20 MB/item • tersimpan di HP',
+          subtitle:
+              '${form.dokumenKategoriTerisi}/${form.dokumen.length} kategori • ${form.dokumenTotal} berkas • maks 20 MB/item • tersimpan di HP',
           icon: Icons.folder_copy_outlined,
           accent: FormDesign.embung,
           children: [
@@ -100,9 +132,16 @@ class EmbungStep4Konstruksi extends StatelessWidget {
                 padding: EdgeInsets.only(bottom: 4),
                 child: Row(
                   children: [
-                    SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                     SizedBox(width: 10),
-                    Text('Memproses berkas + watermark...', style: TextStyle(fontSize: 12.5)),
+                    Text(
+                      'Memproses berkas + watermark...',
+                      style: TextStyle(fontSize: 12.5),
+                    ),
                   ],
                 ),
               ),
@@ -112,13 +151,31 @@ class EmbungStep4Konstruksi extends StatelessWidget {
                 icon: _docIcons[kategori] ?? Icons.folder_outlined,
                 docs: form.dokumen[kategori] ?? const [],
                 onPickFoto: EmbungFormProvider.isFotoKategori(kategori)
-                    ? (src) => runPick(context, () => context.read<EmbungFormProvider>().tambahFoto(src, kategori: kategori))
+                    ? (src) => runPick(
+                        context,
+                        () => context.read<EmbungFormProvider>().tambahFoto(
+                          src,
+                          kategori: kategori,
+                        ),
+                      )
                     : null,
                 onPickVideo: EmbungFormProvider.isVideoKategori(kategori)
-                    ? () => runPick(context, () => context.read<EmbungFormProvider>().tambahVideo(kategori: kategori))
+                    ? () => runPick(
+                        context,
+                        () => context.read<EmbungFormProvider>().tambahVideo(
+                          kategori: kategori,
+                        ),
+                      )
                     : null,
-                onPickFile: (!EmbungFormProvider.isFotoKategori(kategori) && !EmbungFormProvider.isVideoKategori(kategori))
-                    ? () => runPick(context, () => context.read<EmbungFormProvider>().tambahBerkas(kategori))
+                onPickFile:
+                    (!EmbungFormProvider.isFotoKategori(kategori) &&
+                        !EmbungFormProvider.isVideoKategori(kategori))
+                    ? () => runPick(
+                        context,
+                        () => context.read<EmbungFormProvider>().tambahBerkas(
+                          kategori,
+                        ),
+                      )
                     : null,
                 onDelete: (id) => form.hapusDokumen(kategori, id),
               ),

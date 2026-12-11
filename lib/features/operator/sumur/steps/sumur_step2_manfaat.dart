@@ -20,9 +20,22 @@ class SumurStep2Manfaat extends StatelessWidget {
           icon: Icons.speed_rounded,
           accent: FormDesign.sumur,
           children: [
-            OpTextField(label: 'Debit Optimum (Pumping Test)', controller: form.debitOptimum, keyboardType: dec),
-            OpTextField(label: 'Debit Pompa Terpasang', controller: form.debitPompa, required: true, keyboardType: dec),
-            OpTextField(label: 'Debit Reserve', controller: form.debitReserve, keyboardType: dec),
+            OpTextField(
+              label: 'Debit Optimum (Pumping Test)',
+              controller: form.debitOptimum,
+              keyboardType: dec,
+            ),
+            OpTextField(
+              label: 'Debit Pompa Terpasang',
+              controller: form.debitPompa,
+              required: true,
+              keyboardType: dec,
+            ),
+            OpTextField(
+              label: 'Debit Reserve',
+              controller: form.debitReserve,
+              keyboardType: dec,
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -31,7 +44,11 @@ class SumurStep2Manfaat extends StatelessWidget {
           icon: Icons.water_drop_outlined,
           accent: FormDesign.sumur,
           children: [
-            OpTextField(label: 'Manfaat Jiwa (orang)', controller: form.jiwa, keyboardType: TextInputType.number),
+            OpTextField(
+              label: 'Manfaat Jiwa (orang)',
+              controller: form.jiwa,
+              keyboardType: TextInputType.number,
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -40,8 +57,16 @@ class SumurStep2Manfaat extends StatelessWidget {
           icon: Icons.spa_outlined,
           accent: FormDesign.sumur,
           children: [
-            OpTextField(label: 'Luas DI Awal (Ha)', controller: form.luasDiAwal, keyboardType: dec),
-            OpTextField(label: 'Luas DI Saat Ini (Ha)', controller: form.luasDiSaatIni, keyboardType: dec),
+            OpTextField(
+              label: 'Luas DI Awal (Ha)',
+              controller: form.luasDiAwal,
+              keyboardType: dec,
+            ),
+            OpTextField(
+              label: 'Luas DI Saat Ini (Ha)',
+              controller: form.luasDiSaatIni,
+              keyboardType: dec,
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -50,7 +75,11 @@ class SumurStep2Manfaat extends StatelessWidget {
           icon: Icons.map_outlined,
           accent: FormDesign.sumur,
           children: [
-            OpTextField(label: 'Nama Daerah Irigasi', controller: form.namaDI, hint: 'cth: DI Kedungdowo'),
+            OpTextField(
+              label: 'Nama Daerah Irigasi',
+              controller: form.namaDI,
+              hint: 'cth: DI Kedungdowo',
+            ),
           ],
         ),
       ],

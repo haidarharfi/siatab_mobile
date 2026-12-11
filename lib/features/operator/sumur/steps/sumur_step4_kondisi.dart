@@ -58,10 +58,21 @@ class SumurStep4Kondisi extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(_icons[title] ?? Icons.handyman_outlined, size: 18, color: FormDesign.sumur),
+            Icon(
+              _icons[title] ?? Icons.handyman_outlined,
+              size: 18,
+              color: FormDesign.sumur,
+            ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF10262E))),
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF10262E),
+                ),
+              ),
             ),
           ],
         ),
@@ -71,7 +82,11 @@ class SumurStep4Kondisi extends StatelessWidget {
           onChanged: (v) => form.setDropdown(() => form.kondisi[title] = v),
         ),
         const SizedBox(height: 4),
-        OpTextField(label: 'Keterangan', controller: form.ketKondisi[title], maxLines: 2),
+        OpTextField(
+          label: 'Keterangan',
+          controller: form.ketKondisi[title],
+          maxLines: 2,
+        ),
       ],
     );
   }

@@ -67,7 +67,10 @@ mixin DokumenMixin on ChangeNotifier {
 
   /// Foto dari kamera/galeri → watermark tanggal+koordinat → simpan lokal.
   /// Mengembalikan pesan hasil untuk SnackBar.
-  Future<String> tambahFoto(ImageSource source, {String kategori = 'Aset Foto'}) async {
+  Future<String> tambahFoto(
+    ImageSource source, {
+    String kategori = 'Aset Foto',
+  }) async {
     dokumenLoading = true;
     notifyListeners();
     try {
@@ -139,7 +142,9 @@ mixin DokumenMixin on ChangeNotifier {
       final file = File(files.single.path!);
       final name = file.path.toLowerCase();
       final isImage =
-          name.endsWith('.jpg') || name.endsWith('.jpeg') || name.endsWith('.png');
+          name.endsWith('.jpg') ||
+          name.endsWith('.jpeg') ||
+          name.endsWith('.png');
       _listOf(kategori).add(_docDariFile(file, isImage: isImage));
       return 'Berkas ditambahkan ke $kategori.';
     } catch (_) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/auth_service.dart';
 import '../intake_sungai/intake_form_provider.dart' show IntakeOptions;
 import '../shared/dokumen_mixin.dart';
 
@@ -23,8 +24,18 @@ class MataAirOptions {
   static const sistemJaringan = ['Terbuka', 'Tertutup'];
 
   static const bulan = [
-    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
   ];
 
   static const bakuMutu = ['Kelas I', 'Kelas II', 'Kelas III', 'Kelas IV'];
@@ -35,6 +46,15 @@ class MataAirOptions {
 /// State terpusat wizard "Tambah Data Air Tanah — Mata Air" (5 tab).
 /// Murni UI state + draft lokal (belum ada submit API).
 class MataAirFormProvider extends ChangeNotifier with DokumenMixin {
+  MataAirFormProvider({AuthService? auth})
+    : _lockedBalai = auth?.isOperator == true ? auth?.balaiNama : null {
+    namaBalai = _lockedBalai;
+  }
+
+  final String? _lockedBalai;
+
+  bool get balaiLocked => _lockedBalai != null;
+
   // ---- Tab 1: info dasar ----
   final kodeIntegrasi = TextEditingController(text: 'Auto dari sistem');
   final namaMataAir = TextEditingController();
@@ -117,13 +137,15 @@ class MataAirFormProvider extends ChangeNotifier with DokumenMixin {
     for (final item in MataAirOptions.kondisiItems) item: null,
   };
   final Map<String, TextEditingController> ketKondisi = {
-    for (final item in MataAirOptions.kondisiItems) item: TextEditingController(),
+    for (final item in MataAirOptions.kondisiItems)
+      item: TextEditingController(),
   };
 
   String get kesimpulanKondisi {
     final rated = kondisi.values.where((v) => v != null).toList();
     if (rated.isEmpty) return 'Belum dinilai';
-    if (rated.any((v) => v == 'Rusak Berat')) return 'Rusak Berat — Perlu Penanganan Segera';
+    if (rated.any((v) => v == 'Rusak Berat'))
+      return 'Rusak Berat — Perlu Penanganan Segera';
     if (rated.any((v) => v == 'Rusak Ringan')) {
       return 'Perlu Pemeliharaan';
     }
@@ -158,21 +180,60 @@ class MataAirFormProvider extends ChangeNotifier with DokumenMixin {
 
   void setTanggal(DateTime? value) {
     tglMulaiOperasi = value;
-    tglLabel.text = value == null ? '' : '${value.day}/${value.month}/${value.year}';
+    tglLabel.text = value == null
+        ? ''
+        : '${value.day}/${value.month}/${value.year}';
     notifyListeners();
   }
 
   @override
   void dispose() {
     for (final c in [
-      kodeIntegrasi, namaMataAir, namaSistem, namaObjek, keteranganOperasi,
-      nomorPerpres, tglLabel, lat, lng, elevasi, jiwa, debitLdt, luasDiAwal,
-      luasDiSaatIni, suplesiAwal, suplesiSaatIni, luasDta, kapasitasTampungan,
-      tahunMulai, tahunSelesai, tahunRehab, statusTanah, luasBangunan,
-      headPompa, debitDimanfaatkan, debitSesaat, debitKemarau, debitHujan,
-      panjJaringanAB, reservoar, hidran, panjJaringanIr, boxBagi, sprinkler,
-      namaLembaga, legalitas, tahunBerdiri, kontak, litologi, instansi,
-      kodeBmn, ph, temperatur, tds, ...ketKondisi.values,
+      kodeIntegrasi,
+      namaMataAir,
+      namaSistem,
+      namaObjek,
+      keteranganOperasi,
+      nomorPerpres,
+      tglLabel,
+      lat,
+      lng,
+      elevasi,
+      jiwa,
+      debitLdt,
+      luasDiAwal,
+      luasDiSaatIni,
+      suplesiAwal,
+      suplesiSaatIni,
+      luasDta,
+      kapasitasTampungan,
+      tahunMulai,
+      tahunSelesai,
+      tahunRehab,
+      statusTanah,
+      luasBangunan,
+      headPompa,
+      debitDimanfaatkan,
+      debitSesaat,
+      debitKemarau,
+      debitHujan,
+      panjJaringanAB,
+      reservoar,
+      hidran,
+      panjJaringanIr,
+      boxBagi,
+      sprinkler,
+      namaLembaga,
+      legalitas,
+      tahunBerdiri,
+      kontak,
+      litologi,
+      instansi,
+      kodeBmn,
+      ph,
+      temperatur,
+      tds,
+      ...ketKondisi.values,
     ]) {
       c.dispose();
     }

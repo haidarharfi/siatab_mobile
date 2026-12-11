@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/number_formatters.dart';
+import '../../../data/auth_service.dart';
 import '../../../data/water_asset_repository.dart';
 import '../../../models/water_asset.dart';
 import '../data/operator_list_screen.dart';
@@ -25,11 +28,46 @@ class OperatorMenuScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repository = context.watch<WaterAssetRepository>();
+    final auth = context.watch<AuthService>();
+    final title = auth.isOperator && auth.balaiNama != null
+        ? 'Tata Kelola Data • ${auth.balaiNama}'
+        : 'Tata Kelola Data';
     return Scaffold(
-      appBar: AppBar(title: const Text('Kelola Data')),
+      appBar: AppBar(
+        title: Text(title, overflow: TextOverflow.ellipsis),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          if (auth.isPengawas)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: AppDecorations.card(
+                color: AppColors.accentBlueSoft,
+                borderColor: AppColors.accentBlue.withValues(alpha: 0.25),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.shield_rounded,
+                    size: 18,
+                    color: AppColors.accentBlue,
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Mode Pengawas: pantau kelengkapan dan status verifikasi aset lintas kategori.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           _GroupCard(
             title: 'AIR BAKU',
             icon: Icons.water_rounded,
@@ -37,7 +75,9 @@ class OperatorMenuScreen extends StatelessWidget {
               _KategoriTile(
                 category: AssetCategory.intakeSungai,
                 count: repository.loadedCountOf(AssetCategory.intakeSungai),
-                loading: repository.isCategoryLoading(AssetCategory.intakeSungai),
+                loading: repository.isCategoryLoading(
+                  AssetCategory.intakeSungai,
+                ),
                 onTap: () => _bukaList(context, AssetCategory.intakeSungai),
               ),
               _KategoriTile(
@@ -82,7 +122,11 @@ class OperatorMenuScreen extends StatelessWidget {
 }
 
 class _GroupCard extends StatelessWidget {
-  const _GroupCard({required this.title, required this.icon, required this.children});
+  const _GroupCard({
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
 
   final String title;
   final IconData icon;
@@ -91,34 +135,38 @@ class _GroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE4EBEF)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-            child: Row(
-              children: [
-                Icon(icon, size: 18, color: const Color(0xFF0B6E99)),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: const Color(0xFF0B6E99),
-                        letterSpacing: 1.1,
+      decoration: AppDecorations.card(),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 18, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: AppColors.primary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.0,
                       ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const Divider(height: 1),
+              for (final child in children) child,
+              const SizedBox(height: 6),
+            ],
           ),
-          const Divider(height: 1),
-          for (final child in children) child,
-          const SizedBox(height: 6),
-        ],
+        ),
       ),
     );
   }
@@ -130,11 +178,11 @@ class _KategoriTile extends StatelessWidget {
     required this.count,
     required this.loading,
     required this.onTap,
-  })  : icon = null,
-        color = null,
-        soft = null,
-        title = null,
-        subtitle = null;
+  }) : icon = null,
+       color = null,
+       soft = null,
+       title = null,
+       subtitle = null;
 
   const _KategoriTile.custom({
     required this.icon,
@@ -143,9 +191,9 @@ class _KategoriTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-  })  : category = null,
-        count = 0,
-        loading = false;
+  }) : category = null,
+       count = 0,
+       loading = false;
 
   final AssetCategory? category;
   final int count;
@@ -163,17 +211,31 @@ class _KategoriTile extends StatelessWidget {
     final resolvedColor = color ?? category!.color;
     final resolvedSoft = soft ?? category!.softColor;
     final resolvedTitle = title ?? category!.label;
-    final resolvedSubtitle = subtitle ?? (loading ? 'Memuat...' : '$count data');
+    final resolvedSubtitle =
+        subtitle ??
+        (loading
+            ? 'Memuat...'
+            : '${NumberFormatters.formatInt(count)} data');
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       leading: Container(
-        width: 44, height: 44,
-        decoration: BoxDecoration(color: resolvedSoft, borderRadius: BorderRadius.circular(13)),
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: resolvedSoft,
+          borderRadius: BorderRadius.circular(13),
+        ),
         child: Icon(resolvedIcon, color: resolvedColor, size: 22),
       ),
-      title: Text(resolvedTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15)),
+      title: Text(
+        resolvedTitle,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
+      ),
       subtitle: Text(resolvedSubtitle, style: const TextStyle(fontSize: 12)),
-      trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF7B93A0)),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        color: Color(0xFF7B93A0),
+      ),
       onTap: onTap,
     );
   }

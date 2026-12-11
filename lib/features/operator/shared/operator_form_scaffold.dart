@@ -53,7 +53,11 @@ class OperatorFormScaffold extends StatelessWidget {
             Text(title, style: const TextStyle(fontSize: 17)),
             Text(
               subtitle,
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: FormDesign.muted),
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: FormDesign.muted,
+              ),
             ),
           ],
         ),
@@ -67,7 +71,11 @@ class OperatorFormScaffold extends StatelessWidget {
             ),
             child: Text(
               'Langkah ${tabController.index + 1}/${tabs.length}',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: accent,
+              ),
             ),
           ),
         ],
@@ -101,20 +109,29 @@ class OperatorFormScaffold extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            width: 22, height: 22,
+                            width: 22,
+                            height: 22,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: i <= tabController.index ? accent : FormDesign.line,
+                              color: i <= tabController.index
+                                  ? accent
+                                  : FormDesign.line,
                               shape: BoxShape.circle,
                             ),
                             child: i < tabController.index
-                                ? const Icon(Icons.check_rounded, size: 13, color: Colors.white)
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    size: 13,
+                                    color: Colors.white,
+                                  )
                                 : Text(
                                     '${i + 1}',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
-                                      color: i == tabController.index ? Colors.white : FormDesign.muted,
+                                      color: i == tabController.index
+                                          ? Colors.white
+                                          : FormDesign.muted,
                                     ),
                                   ),
                           ),
@@ -140,7 +157,11 @@ class OperatorFormScaffold extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 20, offset: const Offset(0, -4)),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 20,
+                offset: const Offset(0, -4),
+              ),
             ],
           ),
           child: Row(
@@ -148,8 +169,14 @@ class OperatorFormScaffold extends StatelessWidget {
               Expanded(
                 child: OutlinedButton(
                   onPressed: isFirst ? onCancel : onBack,
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52), padding: EdgeInsets.zero),
-                  child: Text(isFirst ? 'Batal' : 'Kembali', style: const TextStyle(fontSize: 14)),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 52),
+                    padding: EdgeInsets.zero,
+                  ),
+                  child: Text(
+                    isFirst ? 'Batal' : 'Kembali',
+                    style: const TextStyle(fontSize: 14),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -161,7 +188,10 @@ class OperatorFormScaffold extends StatelessWidget {
                     backgroundColor: accent,
                     minimumSize: const Size(0, 52),
                     padding: EdgeInsets.zero,
-                    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   child: Text(isLast ? 'Simpan' : 'Lanjut'),
                 ),
@@ -176,7 +206,11 @@ class OperatorFormScaffold extends StatelessWidget {
 
 /// Pembungkus body tiap tab: `Form` + `ListView` dengan padding baku.
 class OperatorStepBody extends StatelessWidget {
-  const OperatorStepBody({super.key, required this.formKey, required this.child});
+  const OperatorStepBody({
+    super.key,
+    required this.formKey,
+    required this.child,
+  });
 
   final GlobalKey<FormState> formKey;
   final Widget child;

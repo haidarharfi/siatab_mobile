@@ -3,9 +3,10 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../intake_form_provider.dart';
+import '../../shared/field_info.dart';
+import '../../shared/form_design.dart';
 import '../widgets/op_fields.dart';
 import '../widgets/op_gps_kondisi.dart';
-import '../widgets/operator_theme.dart';
 
 /// Langkah 1: Info Dasar (informasi dasar + koordinat + WS + administrasi).
 class Step1InfoDasar extends StatefulWidget {
@@ -21,7 +22,9 @@ class _Step1InfoDasarState extends State<Step1InfoDasar> {
   @override
   void initState() {
     super.initState();
-    _tglController = TextEditingController(text: _formatTanggal(context.read<IntakeFormProvider>().tglMulaiOperasi));
+    _tglController = TextEditingController(
+      text: _formatTanggal(context.read<IntakeFormProvider>().tglMulaiOperasi),
+    );
   }
 
   @override
@@ -55,12 +58,28 @@ class _Step1InfoDasarState extends State<Step1InfoDasar> {
         OpSectionCard(
           title: 'Informasi Dasar',
           icon: Icons.info_outline_rounded,
-          accent: OpDark.primary,
+          accent: FormDesign.intakeSungai,
           children: [
-            OpTextField(label: 'Kode Integrasi', controller: form.kodeIntegrasi, readOnly: true),
-            OpTextField(label: 'Nama Sungai', controller: form.namaSungai, hint: 'cth: Grindulu'),
-            OpTextField(label: 'Nama Sistem Air Baku', controller: form.namaSistem, hint: 'cth: SPAB Intake Pacitan'),
-            OpTextField(label: 'Nama Objek Infrastruktur', controller: form.namaObjek, required: true),
+            OpTextField(
+              label: 'Kode Integrasi',
+              controller: form.kodeIntegrasi,
+              readOnly: true,
+            ),
+            OpTextField(
+              label: 'Nama Sungai',
+              controller: form.namaSungai,
+              hint: 'cth: Grindulu',
+            ),
+            OpTextField(
+              label: 'Nama Sistem Air Baku',
+              controller: form.namaSistem,
+              hint: 'cth: SPAB Intake Pacitan',
+            ),
+            OpTextField(
+              label: 'Nama Objek Infrastruktur',
+              controller: form.namaObjek,
+              required: true,
+            ),
             OpDropdown(
               label: 'Tahun Pengadaan',
               items: IntakeOptions.years(),
@@ -77,7 +96,8 @@ class _Step1InfoDasarState extends State<Step1InfoDasar> {
               label: 'Status Pekerjaan',
               items: IntakeOptions.statusPekerjaan,
               value: form.statusPekerjaan,
-              onChanged: (v) => form.setDropdown(() => form.statusPekerjaan = v),
+              onChanged: (v) =>
+                  form.setDropdown(() => form.statusPekerjaan = v),
             ),
             OpDropdown(
               label: 'Status Operasi',
@@ -86,14 +106,23 @@ class _Step1InfoDasarState extends State<Step1InfoDasar> {
               required: true,
               onChanged: (v) => form.setDropdown(() => form.statusOperasi = v),
             ),
-            OpTextField(label: 'Keterangan Operasi', controller: form.keteranganOperasi, maxLines: 3),
+            OpTextField(
+              label: 'Keterangan Operasi',
+              controller: form.keteranganOperasi,
+              maxLines: 3,
+            ),
             OpDropdown(
               label: 'Tagging Project',
               items: IntakeOptions.taggingProject,
               value: form.taggingProject,
+              info: FieldInfo.taggingProject,
               onChanged: (v) => form.setDropdown(() => form.taggingProject = v),
             ),
-            OpTextField(label: 'Nomor Perpres', controller: form.nomorPerpres),
+            OpTextField(
+              label: 'Nomor Perpres',
+              controller: form.nomorPerpres,
+              info: FieldInfo.nomorPerpres,
+            ),
             OpTextField(
               label: 'Tanggal Mulai Operasi',
               readOnly: true,
@@ -114,7 +143,7 @@ class _Step1InfoDasarState extends State<Step1InfoDasar> {
         OpSectionCard(
           title: 'Koordinat & Peta',
           icon: Icons.map_outlined,
-          accent: OpDark.success,
+          accent: FormDesign.intakeSungai,
           children: [
             OpGpsField(
               latController: form.lat,
@@ -128,13 +157,44 @@ class _Step1InfoDasarState extends State<Step1InfoDasar> {
         OpSectionCard(
           title: 'Informasi Wilayah Sungai',
           icon: Icons.account_tree_outlined,
-          accent: OpDark.accent,
+          accent: FormDesign.intakeSungai,
           children: [
-            OpDropdown(label: 'Nama Balai', items: IntakeOptions.namaBalai, value: form.namaBalai, required: true, onChanged: (v) => form.setDropdown(() => form.namaBalai = v)),
-            OpDropdown(label: 'Nama WS', items: IntakeOptions.namaWs, value: form.namaWs, required: true, onChanged: (v) => form.setDropdown(() => form.namaWs = v)),
-            OpDropdown(label: 'Nama DAS', items: IntakeOptions.namaDas, value: form.namaDas, onChanged: (v) => form.setDropdown(() => form.namaDas = v)),
-            OpDropdown(label: 'Kewenangan', items: IntakeOptions.kewenangan, value: form.kewenangan, onChanged: (v) => form.setDropdown(() => form.kewenangan = v)),
-            OpDropdown(label: 'Lintas Kewenangan', items: IntakeOptions.lintasKewenangan, value: form.lintasKewenangan, onChanged: (v) => form.setDropdown(() => form.lintasKewenangan = v)),
+            OpDropdown(
+              label: 'Nama Balai',
+              items: form.balaiLocked
+                  ? [form.namaBalai!]
+                  : IntakeOptions.namaBalai,
+              value: form.namaBalai,
+              required: true,
+              enabled: !form.balaiLocked,
+              onChanged: (v) => form.setDropdown(() => form.namaBalai = v),
+            ),
+            OpDropdown(
+              label: 'Nama WS',
+              items: IntakeOptions.namaWs,
+              value: form.namaWs,
+              required: true,
+              onChanged: (v) => form.setDropdown(() => form.namaWs = v),
+            ),
+            OpDropdown(
+              label: 'Nama DAS',
+              items: IntakeOptions.namaDas,
+              value: form.namaDas,
+              onChanged: (v) => form.setDropdown(() => form.namaDas = v),
+            ),
+            OpDropdown(
+              label: 'Kewenangan',
+              items: IntakeOptions.kewenangan,
+              value: form.kewenangan,
+              onChanged: (v) => form.setDropdown(() => form.kewenangan = v),
+            ),
+            OpDropdown(
+              label: 'Lintas Kewenangan',
+              items: IntakeOptions.lintasKewenangan,
+              value: form.lintasKewenangan,
+              onChanged: (v) =>
+                  form.setDropdown(() => form.lintasKewenangan = v),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -142,12 +202,36 @@ class _Step1InfoDasarState extends State<Step1InfoDasar> {
           title: 'Lokasi Administrasi',
           subtitle: 'Dropdown berjenjang (data dummy untuk preview)',
           icon: Icons.location_city_outlined,
-          accent: const Color(0xFFA78BFA),
+          accent: FormDesign.intakeSungai,
           children: [
-            OpDropdown(label: 'Provinsi', items: const ['Jawa Timur', 'Jawa Tengah', 'Jawa Barat'], value: form.provinsi, required: true, onChanged: (v) => form.setDropdown(() => form.provinsi = v)),
-            OpDropdown(label: 'Kabupaten/Kota', items: const ['Kab. Pacitan', 'Kab. Kediri', 'Kota Surabaya'], value: form.kota, required: true, onChanged: (v) => form.setDropdown(() => form.kota = v)),
-            OpDropdown(label: 'Kecamatan', items: const ['Pacitan', 'Kebonagung', 'Arjosari'], value: form.kecamatan, required: true, onChanged: (v) => form.setDropdown(() => form.kecamatan = v)),
-            OpDropdown(label: 'Kelurahan/Desa', items: const ['Sukoharjo', 'Bangunsari', 'Sumberharjo'], value: form.kelurahan, required: true, onChanged: (v) => form.setDropdown(() => form.kelurahan = v)),
+            OpDropdown(
+              label: 'Provinsi',
+              items: const ['Jawa Timur', 'Jawa Tengah', 'Jawa Barat'],
+              value: form.provinsi,
+              required: true,
+              onChanged: (v) => form.setDropdown(() => form.provinsi = v),
+            ),
+            OpDropdown(
+              label: 'Kabupaten/Kota',
+              items: const ['Kab. Pacitan', 'Kab. Kediri', 'Kota Surabaya'],
+              value: form.kota,
+              required: true,
+              onChanged: (v) => form.setDropdown(() => form.kota = v),
+            ),
+            OpDropdown(
+              label: 'Kecamatan',
+              items: const ['Pacitan', 'Kebonagung', 'Arjosari'],
+              value: form.kecamatan,
+              required: true,
+              onChanged: (v) => form.setDropdown(() => form.kecamatan = v),
+            ),
+            OpDropdown(
+              label: 'Kelurahan/Desa',
+              items: const ['Sukoharjo', 'Bangunsari', 'Sumberharjo'],
+              value: form.kelurahan,
+              required: true,
+              onChanged: (v) => form.setDropdown(() => form.kelurahan = v),
+            ),
           ],
         ),
       ],
