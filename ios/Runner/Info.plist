@@ -26,8 +26,16 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>SIATAB menggunakan kamera untuk mendokumentasikan foto kondisi infrastruktur air.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>SIATAB menggunakan lokasi Anda untuk menampilkan titik infrastruktur air di sekitar Anda pada peta.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SIATAB menggunakan mikrofon saat merekam video dokumentasi infrastruktur air.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>SIATAB menyimpan foto dokumentasi infrastruktur air ke galeri Anda.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SIATAB mengakses galeri untuk memilih foto dokumentasi infrastruktur air.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
