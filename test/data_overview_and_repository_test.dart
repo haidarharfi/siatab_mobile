@@ -110,13 +110,41 @@ class _InMemoryLocalStore extends AssetLocalStore {
 }
 
 void main() {
-  test('AssetCategory.embung has supportsRemote false while others true', () {
-    expect(AssetCategory.embung.supportsRemote, isFalse);
+  test('All categories including Embung are fetched remotely', () {
     for (final category in AssetCategory.values) {
-      if (category != AssetCategory.embung) {
-        expect(category.supportsRemote, isTrue);
-      }
+      expect(category.supportsRemote, isTrue);
+      expect(category.supportsPublic, isTrue);
     }
+    expect(AssetCategory.embung.apiPath, '/api/v2/private/embung');
+    expect(AssetCategory.embung.publicApiPath, '/api/public/embung');
+  });
+
+  test('WaterAsset.fromEmbung parses embung table columns', () {
+    final asset = WaterAsset.fromEmbung({
+      'id': 1,
+      'wrdc_id': '06.05.19010500002',
+      'nama_infrastruktur': 'Pematang Kasih',
+      'latitude': -4.83822141,
+      'longitude': 104.69845317,
+      'status_operasi': 'Beroperasi',
+      'volume_infrastruktur_desain_m3': '100000',
+      'provinsi': 'LAMPUNG',
+      'kota_kabupaten': 'LAMPUNG UTARA',
+      'kecamatan': 'ABUNG BARAT',
+      'kelurahan': 'PEMATANG KASIH',
+      'balai': {'id': 14, 'nama': 'BBWS MESUJI SEKAMPUNG'},
+    });
+
+    expect(asset.name, 'Pematang Kasih');
+    expect(asset.lat, closeTo(-4.83822141, 1e-9));
+    expect(asset.lng, closeTo(104.69845317, 1e-9));
+    expect(asset.provinsi, 'LAMPUNG');
+    expect(asset.kota, 'LAMPUNG UTARA');
+    expect(asset.kecamatan, 'ABUNG BARAT');
+    expect(asset.kelurahan, 'PEMATANG KASIH');
+    expect(asset.balai, 'BBWS MESUJI SEKAMPUNG');
+    expect(asset.kodeIntegrasi, '06.05.19010500002');
+    expect(asset.volumeM3, 100000);
   });
 
   test('WaterAsset.fromSumur parses public payload without debit_pompa', () {
@@ -146,7 +174,7 @@ void main() {
   });
 
   test(
-    'WaterAssetRepository skips network fetch for Embung even when logged in',
+    'WaterAssetRepository fetches Embung from the private endpoint when logged in',
     () async {
       SharedPreferences.setMockInitialValues({
         'siatab_access_token': 'token',
@@ -170,8 +198,7 @@ void main() {
 
       await repo.loadInitial();
 
-      expect(api.requestedPaths, isNot(contains(AssetCategory.embung.apiPath)));
-      expect(repo.loadedCountOf(AssetCategory.embung), 0);
+      expect(api.requestedPaths, contains(AssetCategory.embung.apiPath));
       expect(repo.isCategoryLoading(AssetCategory.embung), isFalse);
       repo.dispose();
     },
@@ -335,9 +362,7 @@ void main() {
               create: (_) => ShellController(),
             ),
           ],
-          child: const MaterialApp(
-            home: BalaiDetailScreen(balaiName: 'BWS X'),
-          ),
+          child: const MaterialApp(home: BalaiDetailScreen(balaiName: 'BWS X')),
         ),
       );
       await tester.pumpAndSettle();

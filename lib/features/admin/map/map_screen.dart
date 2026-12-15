@@ -1391,7 +1391,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final repository = context.watch<WaterAssetRepository>();
-    final isPublic = !context.watch<AuthService>().isLoggedIn;
+    // Bangun ulang saat login/logout (data aset berganti publik/privat).
+    context.watch<AuthService>();
     final balaiFilter = _balaiFilter;
     final allAssets = repository.allAssets
         .where((a) => a.hasValidCoordinates)
@@ -1828,7 +1829,6 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                         child: _FilterBar(
                           value: _filter,
                           balaiName: _balaiFilter,
-                          showEmbung: !isPublic,
                           onClearBalai: _shellController.clearBalaiFilter,
                           onChanged: (value) => setState(() => _filter = value),
                         ),
@@ -1973,7 +1973,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   Positioned(
                     left: 16,
                     bottom: 16,
-                    child: _Legend(filter: _filter, showEmbung: !isPublic),
+                    child: _Legend(filter: _filter),
                   ),
                 if (hasNearbyOverlay)
                   Positioned(
@@ -2969,14 +2969,12 @@ class _FilterBar extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.balaiName,
-    this.showEmbung = true,
     this.onClearBalai,
   });
 
   final AssetCategory? value;
   final ValueChanged<AssetCategory?> onChanged;
   final String? balaiName;
-  final bool showEmbung;
   final VoidCallback? onClearBalai;
 
   @override
@@ -3047,8 +3045,7 @@ class _FilterBar extends StatelessWidget {
               const SizedBox(width: 4),
             ],
             for (final category in AssetCategory.values)
-              if (showEmbung || category != AssetCategory.embung)
-                _chip(context, category.label, category),
+              _chip(context, category.label, category),
           ],
         ),
       ),
@@ -3083,20 +3080,13 @@ class _FilterBar extends StatelessWidget {
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend({this.filter, this.showEmbung = true});
+  const _Legend({this.filter});
 
   final AssetCategory? filter;
-  final bool showEmbung;
 
   @override
   Widget build(BuildContext context) {
-    final categories = filter == null
-        ? AssetCategory.values
-              .where(
-                (category) => showEmbung || category != AssetCategory.embung,
-              )
-              .toList()
-        : [filter!];
+    final categories = filter == null ? AssetCategory.values : [filter!];
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

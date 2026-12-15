@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../models/water_asset.dart';
@@ -36,6 +37,81 @@ class PublicAssetApiClient {
   final PublicMapTokenService _tokenService;
 
   static const pageSize = 2000;
+
+  /// Foto profil embung dari endpoint detail peta publik (sama dengan
+  /// website): foto unggahan SIATAB dulu, lalu cover WRDC sebagai cadangan.
+  /// Null bila embung belum punya foto.
+  Future<String?> fetchEmbungPhotoUrl(String embungId) async {
+    final token = await _tokenService.getToken();
+    if (token == null) return null;
+    final uri = Uri.parse(
+      '${AuthService.baseUrl}/api/v2/public/map/embung/$embungId',
+    );
+    final response = await http
+        .get(uri, headers: {'X-Public-Token': token})
+        .timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) return null;
+    final decoded = jsonDecode(response.body);
+    final data = decoded is Map<String, dynamic> ? decoded['data'] : null;
+    final images = data is Map<String, dynamic> ? data['images'] : null;
+    if (images is! List || images.isEmpty) return null;
+    final first = images.first;
+    final path = first is Map ? first['filepath'] : null;
+    if (path is! String || path.trim().isEmpty) return null;
+    return normalizePhotoUrl(path);
+  }
+
+  static const _wrdcPhotoHost = 'pdsda.sda.pu.go.id';
+
+  /// Unduh foto embung dengan batas waktu (Image.network bisa menunggu
+  /// tanpa akhir bila server foto tidak terjangkau).
+  ///
+  /// Foto WRDC (pdsda) untuk pengguna login diambil lewat proxy backend
+  /// `/api/download/embung/external` — sama dengan website — karena server
+  /// pdsda sering tidak bisa dijangkau langsung dari jaringan pengguna.
+  /// Null bila semua cara gagal.
+  Future<Uint8List?> fetchPhotoBytes(String url, {String? bearerToken}) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return null;
+    final attempts = <(Uri, Map<String, String>)>[
+      if (uri.host == _wrdcPhotoHost && bearerToken != null)
+        (
+          Uri.parse(
+            '${AuthService.baseUrl}/api/download/embung/external',
+          ).replace(queryParameters: {'url': url}),
+          {'Authorization': 'Bearer $bearerToken'},
+        ),
+      (uri, const {}),
+    ];
+    for (final (target, headers) in attempts) {
+      try {
+        final response = await http
+            .get(target, headers: headers)
+            .timeout(const Duration(seconds: 20));
+        final type = response.headers['content-type'] ?? '';
+        if (response.statusCode == 200 &&
+            response.bodyBytes.isNotEmpty &&
+            !type.contains('json') &&
+            !type.contains('html')) {
+          return response.bodyBytes;
+        }
+      } catch (error) {
+        debugPrint('Gagal mengunduh foto ($target): $error');
+      }
+    }
+    return null;
+  }
+
+  /// Foto WRDC tersimpan sebagai `http://pdsda...` dengan spasi di path.
+  /// Android memblokir http biasa, dan server itu sendiri mengalihkan ke
+  /// https — jadi langsung pakai https dan encode spasinya.
+  static String normalizePhotoUrl(String url) {
+    var result = url.trim();
+    if (result.startsWith('http://')) {
+      result = 'https://${result.substring('http://'.length)}';
+    }
+    return result.replaceAll(' ', '%20');
+  }
 
   Future<PublicAssetPage> fetchPage(
     AssetCategory category, {
@@ -141,8 +217,11 @@ class PublicAssetApiClient {
         'skip': skip,
         if (includeTotalCount) 'requireTotalCount': true,
         'select': config.select,
-        'addSelect': _addSelect,
-        'join': _joins(config.table),
+        'addSelect': config.regionJoins ? _addSelect : _balaiAddSelect,
+        'join': config.regionJoins
+            ? _joins(config.table)
+            : [_balaiLeftJoin(config.table)],
+        if (config.where.isNotEmpty) 'where': config.where,
       },
     };
   }
@@ -154,6 +233,18 @@ class PublicAssetApiClient {
     'kecamatan.nama AS nm_kecamatan',
     'kelurahan.nama AS nm_kelurahan',
   ];
+
+  static const _balaiAddSelect = ['master_balai.nama AS nm_balai'];
+
+  /// Embung: balai boleh kosong (sama seperti peta publik website).
+  Map<String, dynamic> _balaiLeftJoin(String table) => {
+    'on': ['master_balai.id', '=', '$table.balai_id'],
+    'type': 'leftJoin',
+    'table': 'master_balai',
+    'clousure': {
+      'where': ['master_balai.deleted_at', 'isnull', null],
+    },
+  };
 
   List<Map<String, dynamic>> _joins(String table) {
     return [
@@ -296,16 +387,34 @@ class PublicAssetApiClient {
           'pah.kelurahan_id',
         ],
       ),
-      // Tidak dipakai untuk publik, tetapi switch harus lengkap.
+      // Kolom embung berbeda dari infrastruktur lain: wilayah berupa teks
+      // (tanpa *_id), jadi tidak perlu join wilayah. Filter disamakan dengan
+      // peta publik website (MapController::embung): kewenangan Pusat dan
+      // bukan "Tahap Rencana"/"Potensi".
       AssetCategory.embung => const _CategoryQuery(
         table: 'embung',
+        regionJoins: false,
         select: [
           'embung.id',
-          'embung.nama_embung',
-          'embung.lat',
-          'embung.lng',
+          'embung.wrdc_id',
+          'embung.nama_infrastruktur',
+          'embung.latitude',
+          'embung.longitude',
           'embung.status_operasi',
+          'embung.volume_infrastruktur_desain_m3',
+          'embung.provinsi',
+          'embung.kota_kabupaten',
+          'embung.kecamatan',
+          'embung.kelurahan',
+          'embung.verify_status',
+          'embung.verify_note',
           'embung.balai_id',
+        ],
+        where: [
+          ['embung.deleted_at', 'isnull', null],
+          ['embung.kewenangan', '=', 'Pusat'],
+          ['embung.status_bangunan', '<>', 'Tahap Rencana'],
+          ['embung.status_bangunan', '<>', 'Potensi'],
         ],
       ),
     };
@@ -313,8 +422,19 @@ class PublicAssetApiClient {
 }
 
 class _CategoryQuery {
-  const _CategoryQuery({required this.table, required this.select});
+  const _CategoryQuery({
+    required this.table,
+    required this.select,
+    this.regionJoins = true,
+    this.where = const [],
+  });
 
   final String table;
   final List<String> select;
+
+  /// Join master_balai + provinsi/kota/kecamatan/kelurahan lewat kolom *_id.
+  final bool regionJoins;
+
+  /// Filter tambahan (format DevExtreme), mis. untuk embung.
+  final List<List<Object?>> where;
 }

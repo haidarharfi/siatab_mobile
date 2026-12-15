@@ -29,7 +29,7 @@ extension AssetCategoryInfo on AssetCategory {
     AssetCategory.mataAir => '/api/v2/private/mataAir/',
     AssetCategory.intakeSungai => '/api/v2/private/sungai/',
     AssetCategory.pahAbsah => '/api/v2/private/penampunganAirHujan/',
-    AssetCategory.embung => '/api/data/embung',
+    AssetCategory.embung => '/api/v2/private/embung',
   };
 
   String get publicApiPath => switch (this) {
@@ -37,7 +37,7 @@ extension AssetCategoryInfo on AssetCategory {
     AssetCategory.mataAir => '/api/public/mataAir',
     AssetCategory.intakeSungai => '/api/public/sungai',
     AssetCategory.pahAbsah => '/api/public/penampunganAirHujan',
-    AssetCategory.embung => '/api/data/embung',
+    AssetCategory.embung => '/api/public/embung',
   };
 
   Color get color => switch (this) {
@@ -66,11 +66,12 @@ extension AssetCategoryInfo on AssetCategory {
 
   bool get supportsPagination => this != AssetCategory.pahAbsah;
 
-  /// Embung hanya tersedia untuk pengguna login (endpoint privat).
-  bool get supportsPublic => this != AssetCategory.embung;
+  /// Semua kategori punya endpoint publik (tamu) — termasuk embung lewat
+  /// `/api/public/embung`.
+  bool get supportsPublic => true;
 
-  /// Embung sementara belum di-fetch dari jaringan sampai API khusus tersedia.
-  bool get supportsRemote => this != AssetCategory.embung;
+  /// Semua kategori diambil dari server.
+  bool get supportsRemote => true;
 }
 
 class WaterAsset {
@@ -100,6 +101,7 @@ class WaterAsset {
     this.verifyNoteCount = 0,
     this.kodeIntegrasi,
     this.dataFilled,
+    this.volumeM3,
   });
 
   final String id;
@@ -119,6 +121,9 @@ class WaterAsset {
   final String? kelurahan;
   final String? balai;
   final String? fotoUrl;
+
+  /// Volume infrastruktur desain (m³) — khusus embung.
+  final double? volumeM3;
 
   /// Nama sistem air baku (misal SPAB/SPAM), bila tersedia di API.
   final String? namaSistem;
@@ -361,8 +366,16 @@ class WaterAsset {
     );
   }
 
+  /// Tabel embung memakai kolom sendiri: `nama_infrastruktur`,
+  /// `latitude`/`longitude`, wilayah berupa teks (`provinsi`,
+  /// `kota_kabupaten`, ...) dan `wrdc_id` sebagai kode integrasi.
   factory WaterAsset.fromEmbung(Map<String, dynamic> json) {
-    final name = _pickString(json, const ['nama_embung', 'nama_objek', 'nama']);
+    final name = _pickString(json, const [
+      'nama_infrastruktur',
+      'nama_embung',
+      'nama_objek',
+      'nama',
+    ]);
     return WaterAsset(
       id: _idFor(AssetCategory.embung, json['id']),
       category: AssetCategory.embung,
@@ -380,30 +393,36 @@ class WaterAsset {
       provinsi: _pickName(
         json,
         const ['provinsi'],
-        const ['nm_provinsi', 'wrdc_provinsi'],
+        const ['nm_provinsi', 'provinsi', 'wrdc_provinsi'],
       ),
       kota: _pickName(
         json,
         const ['kota', 'kabupaten'],
-        const ['nm_kota', 'nm_kabupaten', 'wrdc_kabupaten'],
+        const ['nm_kota', 'kota_kabupaten', 'nm_kabupaten', 'wrdc_kabupaten'],
       ),
       kecamatan: _pickName(
         json,
         const ['kecamatan'],
-        const ['nm_kecamatan', 'wrdc_kecamatan'],
+        const ['nm_kecamatan', 'kecamatan', 'wrdc_kecamatan'],
       ),
       kelurahan: _pickName(
         json,
         const ['kelurahan', 'desa'],
-        const ['nm_kelurahan', 'nm_desa', 'wrdc_desa'],
+        const ['nm_kelurahan', 'kelurahan', 'nm_desa', 'wrdc_desa'],
       ),
-      balai: _pickName(json, const ['balai'], const ['nm_balai', 'nama_balai']),
+      balai: _pickName(
+        json,
+        const ['balai'],
+        const ['nm_balai', 'nama_balai', 'pengelola'],
+      ),
       fotoUrl: json['aset_foto'] as String?,
       namaCat: json['nama_cat'] as String?,
       verifyStatus: json['verify_status'] as String?,
       verifyNoteCount: _noteCount(json['verify_note']),
-      kodeIntegrasi: _kodeIntegrasi(json),
+      kodeIntegrasi:
+          _kodeIntegrasi(json) ?? _pickString(json, const ['wrdc_id']),
       dataFilled: _toDouble(json['data_filled_percentage']),
+      volumeM3: _toDouble(json['volume_infrastruktur_desain_m3']),
     );
   }
 

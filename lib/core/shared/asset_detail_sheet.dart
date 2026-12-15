@@ -1,5 +1,10 @@
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../data/auth_service.dart';
+import '../../../data/public_asset_api_client.dart';
 import '../../../models/balai_summary.dart';
 import '../../../models/water_asset.dart';
 import '../theme/app_theme.dart';
@@ -27,6 +32,73 @@ class AssetDetailSheet extends StatefulWidget {
 class _AssetDetailSheetState extends State<AssetDetailSheet> {
   late bool _showFullDetails = widget.expandedInitially;
 
+  /// Foto embung diambil terpisah (daftar embung tidak membawa foto).
+  Uint8List? _embungPhoto;
+  bool _embungPhotoFailed = false;
+  bool _embungPhotoLoading = false;
+  bool _embungNoPhoto = false;
+  bool _embungPhotoRequested = false;
+
+  bool get _isEmbung => widget.asset.category == AssetCategory.embung;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_showFullDetails) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadEmbungPhoto());
+    }
+  }
+
+  void _toggleDetails() {
+    setState(() => _showFullDetails = !_showFullDetails);
+    if (_showFullDetails) _loadEmbungPhoto();
+  }
+
+  Future<void> _loadEmbungPhoto() async {
+    if (!mounted ||
+        !_isEmbung ||
+        widget.asset.fotoUrl != null ||
+        _embungPhotoRequested) {
+      return;
+    }
+    _embungPhotoRequested = true;
+    final PublicAssetApiClient client;
+    try {
+      client = context.read<PublicAssetApiClient>();
+    } on ProviderNotFoundException {
+      return;
+    }
+    String? bearer;
+    try {
+      final auth = context.read<AuthService>();
+      if (auth.isLoggedIn) bearer = auth.token;
+    } on ProviderNotFoundException {
+      bearer = null;
+    }
+    setState(() => _embungPhotoLoading = true);
+    Uint8List? bytes;
+    var hasPhoto = false;
+    try {
+      final rawId = widget.asset.id.substring(
+        '${AssetCategory.embung.name}-'.length,
+      );
+      final url = await client.fetchEmbungPhotoUrl(rawId);
+      if (url != null) {
+        hasPhoto = true;
+        bytes = await client.fetchPhotoBytes(url, bearerToken: bearer);
+      }
+    } catch (error) {
+      debugPrint('Gagal memuat foto embung: $error');
+    }
+    if (!mounted) return;
+    setState(() {
+      _embungPhoto = bytes;
+      _embungPhotoFailed = hasPhoto && bytes == null;
+      _embungNoPhoto = !hasPhoto;
+      _embungPhotoLoading = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final asset = widget.asset;
@@ -35,10 +107,7 @@ class _AssetDetailSheetState extends State<AssetDetailSheet> {
     final group = BalaiSummary.classifyOperational(asset.statusOperasi);
     final (statusColor, statusSoft) = switch (group) {
       OperationalGroup.aktif => (AppColors.aktif, AppColors.aktifSoft),
-      OperationalGroup.belumAktif => (
-        AppColors.warning,
-        AppColors.warningSoft,
-      ),
+      OperationalGroup.belumAktif => (AppColors.warning, AppColors.warningSoft),
     };
     final (vColor, vSoft) = switch (asset.verifyKind) {
       VerifyKind.verified => (AppColors.aktif, AppColors.aktifSoft),
@@ -106,11 +175,12 @@ class _AssetDetailSheetState extends State<AssetDetailSheet> {
                       const SizedBox(height: 8),
                       Text(
                         asset.name,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
                       ),
                       if (code.isNotEmpty) ...[
                         const SizedBox(height: 2),
@@ -144,28 +214,45 @@ class _AssetDetailSheetState extends State<AssetDetailSheet> {
                     accentColor: AppColors.accentBlue,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _CompactMetricTile(
-                    icon: Icons.water_outlined,
-                    label: 'Debit',
-                    value: debitValue != null
-                        ? '${NumberFormatters.formatDecimal(debitValue)} L/dtk'
-                        : '-',
-                    accentColor: categoryColor,
+                // Embung tidak punya debit/manfaat; tampilkan volume.
+                if (asset.category == AssetCategory.embung) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: _CompactMetricTile(
+                      key: const Key('asset_volume_tile'),
+                      icon: Icons.water_rounded,
+                      label: 'Volume Infrastruktur',
+                      value: asset.volumeM3 != null
+                          ? '${NumberFormatters.formatInt(asset.volumeM3!)} m³'
+                          : '-',
+                      accentColor: categoryColor,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _CompactMetricTile(
-                    icon: luasLayanan != null
-                        ? Icons.crop_free_rounded
-                        : Icons.groups_rounded,
-                    label: thirdMetricLabel,
-                    value: thirdMetricValue,
-                    accentColor: AppColors.primary,
+                ] else ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _CompactMetricTile(
+                      icon: Icons.water_outlined,
+                      label: 'Debit',
+                      value: debitValue != null
+                          ? '${NumberFormatters.formatDecimal(debitValue)} L/dtk'
+                          : '-',
+                      accentColor: categoryColor,
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _CompactMetricTile(
+                      icon: luasLayanan != null
+                          ? Icons.crop_free_rounded
+                          : Icons.groups_rounded,
+                      label: thirdMetricLabel,
+                      value: thirdMetricValue,
+                      accentColor: AppColors.primary,
+                    ),
+                  ),
+                ],
               ],
             ),
             if (widget.onNavigate != null) ...[
@@ -199,8 +286,7 @@ class _AssetDetailSheetState extends State<AssetDetailSheet> {
                   Expanded(
                     flex: 2,
                     child: OutlinedButton.icon(
-                      onPressed: () =>
-                          setState(() => _showFullDetails = !_showFullDetails),
+                      onPressed: _toggleDetails,
                       icon: Icon(
                         _showFullDetails
                             ? Icons.expand_less_rounded
@@ -239,6 +325,79 @@ class _AssetDetailSheetState extends State<AssetDetailSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 16),
+                  if (_embungPhotoLoading)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: Container(
+                            color: AppColors.surfaceAlt,
+                            alignment: Alignment.center,
+                            child: const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.4,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (_embungPhoto != null || _embungPhotoFailed) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: _embungPhoto != null
+                            ? Image.memory(
+                                _embungPhoto!,
+                                key: const Key('asset_photo'),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    const _PhotoUnavailable(),
+                              )
+                            : const _PhotoUnavailable(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (_embungNoPhoto) ...[
+                    Container(
+                      key: const Key('asset_photo_empty'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceAlt,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.image_not_supported_outlined,
+                            size: 20,
+                            color: AppColors.textMuted,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Belum ada foto untuk embung ini.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   if (asset.fotoUrl != null) ...[
                     ClipRRect(
                       borderRadius: BorderRadius.circular(14),
@@ -247,8 +406,7 @@ class _AssetDetailSheetState extends State<AssetDetailSheet> {
                         child: Image.network(
                           asset.fotoUrl!,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              Container(color: AppColors.surfaceAlt),
+                          errorBuilder: (_, _, _) => const _PhotoUnavailable(),
                           loadingBuilder: (context, child, progress) =>
                               progress == null
                               ? child
@@ -258,31 +416,34 @@ class _AssetDetailSheetState extends State<AssetDetailSheet> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      StatusPill(
-                        text: asset.verifyKind.label,
-                        color: vColor,
-                        softColor: vSoft,
-                      ),
-                      if (asset.verifyNoteCount > 0)
+                  // Embung: status verifikasi tidak ditampilkan.
+                  if (!_isEmbung) ...[
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
                         StatusPill(
-                          text:
-                              'Catatan Verifikasi (${asset.verifyNoteCount})',
-                          color: AppColors.warning,
-                          softColor: AppColors.warningSoft,
+                          text: asset.verifyKind.label,
+                          color: vColor,
+                          softColor: vSoft,
                         ),
-                      if ((asset.fungsiSumur ?? '').trim().isNotEmpty)
-                        StatusPill(
-                          text: asset.fungsiSumur!.trim(),
-                          color: categoryColor,
-                          softColor: categorySoft,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                        if (asset.verifyNoteCount > 0)
+                          StatusPill(
+                            text:
+                                'Catatan Verifikasi (${asset.verifyNoteCount})',
+                            color: AppColors.warning,
+                            softColor: AppColors.warningSoft,
+                          ),
+                        if ((asset.fungsiSumur ?? '').trim().isNotEmpty)
+                          StatusPill(
+                            text: asset.fungsiSumur!.trim(),
+                            color: categoryColor,
+                            softColor: categorySoft,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -337,6 +498,7 @@ class _AssetDetailSheetState extends State<AssetDetailSheet> {
 
 class _CompactMetricTile extends StatelessWidget {
   const _CompactMetricTile({
+    super.key,
     required this.icon,
     required this.label,
     required this.value,
@@ -435,6 +597,41 @@ class _InfoRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PhotoUnavailable extends StatelessWidget {
+  const _PhotoUnavailable();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('asset_photo_unavailable'),
+      color: AppColors.surfaceAlt,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.broken_image_outlined, color: AppColors.textMuted),
+          SizedBox(height: 6),
+          Text(
+            'Foto tidak dapat dimuat',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textMuted,
+            ),
+          ),
+          SizedBox(height: 2),
+          Text(
+            'Server foto sedang tidak dapat dijangkau.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+          ),
+        ],
+      ),
     );
   }
 }
