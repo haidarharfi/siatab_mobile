@@ -113,21 +113,35 @@ class _LoginScreenState extends State<LoginScreen>
             child: ClipPath(
               clipper: const _WaveHeaderClipper(),
               child: DecoratedBox(
+                // Gambar latar header login.
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      AuthColors.navyDark,
-                      AuthColors.navyMid,
-                      AuthColors.navyLight,
-                    ],
+                  color: AuthColors.navyDark,
+                  image: DecorationImage(
+                    image: AssetImage(
+                      'assets/images/login_header_background.jpg',
+                    ),
+                    fit: BoxFit.cover,
+                    alignment: Alignment(0, -0.4),
                   ),
                 ),
-                child: AnimatedBuilder(
-                  animation: _ripple,
-                  builder: (_, _) => CustomPaint(
-                    painter: _HeaderRipplePainter(progress: _ripple.value),
+                child: DecoratedBox(
+                  // Lapisan gelap tipis agar teks putih tetap terbaca.
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        AuthColors.navyDark.withValues(alpha: 0.75),
+                        AuthColors.navyDark.withValues(alpha: 0.45),
+                        AuthColors.navyMid.withValues(alpha: 0.35),
+                      ],
+                    ),
+                  ),
+                  child: AnimatedBuilder(
+                    animation: _ripple,
+                    builder: (_, _) => CustomPaint(
+                      painter: _HeaderRipplePainter(progress: _ripple.value),
+                    ),
                   ),
                 ),
               ),
@@ -380,7 +394,10 @@ class _LoginScreenState extends State<LoginScreen>
         );
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.plusJakartaSans(fontSize: 14, color: AuthColors.textMuted),
+      hintStyle: GoogleFonts.plusJakartaSans(
+        fontSize: 14,
+        color: AuthColors.textMuted,
+      ),
       prefixIcon: Icon(icon, color: AuthColors.textMuted, size: 20),
       suffixIcon: suffix,
       filled: true,

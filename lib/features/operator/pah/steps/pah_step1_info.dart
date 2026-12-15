@@ -6,6 +6,8 @@ import '../../shared/field_info.dart';
 import '../../shared/form_design.dart';
 import '../../intake_sungai/widgets/op_gps_kondisi.dart';
 import '../pah_form_provider.dart';
+import '../../../../data/region_repository.dart';
+import '../../shared/region_cascade_fields.dart';
 
 /// PAH Tab 1: Info Dasar (putih, aksen ungu).
 class PahStep1Info extends StatefulWidget {
@@ -160,30 +162,20 @@ class _PahStep1InfoState extends State<PahStep1Info> {
               onChanged: (v) =>
                   form.setDropdown(() => form.lintasKewenangan = v),
             ),
-            OpDropdown(
-              label: 'Provinsi',
-              items: const ['Lampung', 'Jawa Timur', 'Jawa Tengah'],
-              value: form.provinsi,
-              required: true,
-              onChanged: (v) => form.setDropdown(() => form.provinsi = v),
-            ),
-            OpDropdown(
-              label: 'Kabupaten/Kota',
-              items: const ['Metro', 'Kab. Pacitan', 'Kab. Kediri'],
-              value: form.kota,
-              onChanged: (v) => form.setDropdown(() => form.kota = v),
-            ),
-            OpDropdown(
-              label: 'Kecamatan',
-              items: const ['Metro Pusat', 'Pacitan', 'Kebonagung'],
-              value: form.kecamatan,
-              onChanged: (v) => form.setDropdown(() => form.kecamatan = v),
-            ),
-            OpDropdown(
-              label: 'Kelurahan/Desa',
-              items: const ['Imopuro', 'Sukoharjo', 'Bangunsari'],
-              value: form.kelurahan,
-              onChanged: (v) => form.setDropdown(() => form.kelurahan = v),
+            RegionCascadeFields(
+              provinsi: form.provinsi,
+              kota: form.kota,
+              kecamatan: form.kecamatan,
+              kelurahan: form.kelurahan,
+              requiredLevels: {RegionLevel.provinsi},
+              kotaLabel: 'Kabupaten/Kota',
+              onChanged: (prov, kota, kec, kel) => form.setDropdown(() {
+                form
+                  ..provinsi = prov
+                  ..kota = kota
+                  ..kecamatan = kec
+                  ..kelurahan = kel;
+              }),
             ),
           ],
         ),

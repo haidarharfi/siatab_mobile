@@ -5,8 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/auth_palette.dart';
 
-/// Tampilan awal aplikasi: logo SIATAB di tengah animasi riak air dan
-/// gelombang lembut di bagian bawah selama proses bootstrap berjalan.
+/// Tampilan awal aplikasi: logo SIATAB di tengah animasi riak air di atas
+/// gambar latar sumber daya air selama proses bootstrap berjalan.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -26,7 +26,8 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _progress = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 4000),
+      // Selaras dengan durasi minimum splash di main.dart.
+      duration: const Duration(milliseconds: 2000),
     )..forward();
     _ripple = AnimationController(
       vsync: this,
@@ -59,43 +60,35 @@ class _SplashScreenState extends State<SplashScreen>
       body: Container(
         width: double.infinity,
         height: double.infinity,
+        // Gambar dipasang selebar layar (tidak di-zoom) dan menempel di bawah,
+        // sisa ruang di atas diisi warna langit bagian atas gambar.
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0, 0.55, 1],
-            colors: [
-              AuthColors.navyDark,
-              AuthColors.navyMid,
-              AuthColors.navyLight,
-            ],
+          color: Color(0xFF0145A0),
+          image: DecorationImage(
+            image: AssetImage('assets/images/splash_background.jpg'),
+            fit: BoxFit.fitWidth,
+            alignment: Alignment.bottomCenter,
           ),
         ),
         child: Stack(
           children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: h * 0.28,
-              child: AnimatedBuilder(
-                animation: _ripple,
-                builder: (_, _) => CustomPaint(
-                  painter: _AnimatedWavePainter(
-                    phase: _ripple.value * 2 * math.pi,
-                  ),
-                ),
-              ),
-            ),
             Positioned.fill(
               child: SafeArea(
                 child: Column(
                   children: [
-                    SizedBox(height: h * 0.065),
-                    AnimatedBuilder(
-                      animation: _ripple,
-                      builder: (_, _) => _Badge(pulse: _ripple.value),
+                    const SizedBox(height: 16),
+                    // Badge di pojok kiri atas.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: AnimatedBuilder(
+                          animation: _ripple,
+                          builder: (_, _) => _Badge(pulse: _ripple.value),
+                        ),
+                      ),
                     ),
+                    // Logo dan nama sistem diletakkan di tengah layar.
                     const Spacer(),
                     FadeTransition(
                       opacity: _introFade,
@@ -133,9 +126,30 @@ class _SplashScreenState extends State<SplashScreen>
                                     textAlign: TextAlign.center,
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 15.5,
-                                      fontWeight: FontWeight.w500,
+                                      fontWeight: FontWeight.w600,
                                       height: 1.38,
-                                      color: AuthColors.subtitle,
+                                      color: Colors.white,
+                                      // Bayangan berlapis agar teks tampak
+                                      // terangkat (pop up) dari latar.
+                                      shadows: [
+                                        Shadow(
+                                          color: AuthColors.navyDark
+                                              .withValues(alpha: 0.95),
+                                          offset: const Offset(0, 1.5),
+                                          blurRadius: 2,
+                                        ),
+                                        Shadow(
+                                          color: AuthColors.navyDark
+                                              .withValues(alpha: 0.75),
+                                          offset: const Offset(0, 4),
+                                          blurRadius: 8,
+                                        ),
+                                        Shadow(
+                                          color: AuthColors.navyDark
+                                              .withValues(alpha: 0.5),
+                                          blurRadius: 18,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
@@ -318,54 +332,4 @@ class _WaterRipplePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _WaterRipplePainter oldDelegate) =>
       oldDelegate.progress != progress;
-}
-
-/// Tiga lapis gelombang air yang mengalir lembut di bagian bawah layar.
-class _AnimatedWavePainter extends CustomPainter {
-  const _AnimatedWavePainter({required this.phase});
-
-  final double phase;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final layers = <(Color, double, double, double, double, double)>[
-      (AuthColors.waveDeep, 0.48, 0.24, 14, 1.5, 0.0),
-      (AuthColors.waveMid, 0.42, 0.42, 11, 2.0, 1.4),
-      (AuthColors.waveFront, 0.26, 0.62, 9, 2.4, 2.7),
-    ];
-
-    for (final (color, opacity, yFactor, amp, freq, shift) in layers) {
-      final baseY = size.height * yFactor;
-      final path = Path()..moveTo(0, baseY);
-      const steps = 36;
-      for (var i = 0; i <= steps; i++) {
-        final x = size.width * (i / steps);
-        final normX = (i / steps) * 2 * math.pi * freq;
-        final y =
-            baseY +
-            math.sin(normX + phase + shift) * amp +
-            math.cos(normX * 0.5 - phase * 0.6 + shift) * (amp * 0.35);
-        path.lineTo(x, y);
-      }
-
-      final stroke = Path.from(path);
-      path
-        ..lineTo(size.width, size.height)
-        ..lineTo(0, size.height)
-        ..close();
-
-      canvas.drawPath(path, Paint()..color = color.withValues(alpha: opacity));
-      canvas.drawPath(
-        stroke,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.1
-          ..color = AuthColors.waveLine.withValues(alpha: 0.28),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _AnimatedWavePainter oldDelegate) =>
-      oldDelegate.phase != phase;
 }

@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../models/map_boundary.dart';
 import '../../../core/theme/app_theme.dart';
+import 'coordinate_detail_sheet.dart';
 
 class BoundaryDetailSheet extends StatelessWidget {
-  const BoundaryDetailSheet({super.key, required this.features});
+  const BoundaryDetailSheet({super.key, required this.features, this.point});
 
   final List<MapBoundaryFeature> features;
+
+  /// Titik yang diketuk di peta; bila ada, koordinat dan elevasinya
+  /// ditampilkan di atas detail layer.
+  final LatLng? point;
 
   @override
   Widget build(BuildContext context) {
@@ -17,6 +23,25 @@ class BoundaryDetailSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (point != null) ...[
+              Row(
+                children: [
+                  const Icon(
+                    Icons.pin_drop_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Titik Terpilih',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              CoordinateElevationCard(point: point!),
+              const Divider(height: 32),
+            ],
             for (var i = 0; i < features.length; i++) ...[
               if (i > 0) const Divider(height: 32),
               _BoundarySection(feature: features[i]),

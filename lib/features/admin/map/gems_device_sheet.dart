@@ -2,12 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_lottie_loading.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../data/gems_api_client.dart';
+import '../../../data/gems_favorites_store.dart';
 import '../../../models/gems.dart';
+import 'gems_trend_fullscreen.dart';
 
 class GemsDeviceSheet extends StatefulWidget {
   const GemsDeviceSheet({
@@ -32,6 +35,14 @@ class _GemsDeviceSheetState extends State<GemsDeviceSheet> {
   GemsSensorType? _selectedType;
   final Map<GemsSensorType, String> _ranges = {};
   final Map<GemsSensorType, List<GemsReadingPoint>> _readings = {};
+
+  /// Semua bacaan mentah AGLR (range "all", sama dengan grafik 00.00 di
+  /// website). Dipakai untuk data harian jam 00.00 & status AMAN/RAWAN/...
+  List<GemsReadingPoint>? _aglrAll;
+  List<GemsDailyReading> _aglrDaily = const [];
+
+  /// Rentang khusus: satu titik per hari jam 00.00 (AGLR).
+  static const dailyRange = 'daily';
   bool _loading = true;
   bool _inFlight = false;
   String? _error;
@@ -76,14 +87,35 @@ class _GemsDeviceSheetState extends State<GemsDeviceSheet> {
           : detail.sensors;
       final results = await Future.wait(
         sensors.map((type) async {
+          final range = _rangeFor(type);
+          final fetchRange = range == dailyRange ? 'all' : range;
           final readings = await widget.client.fetchReadings(
             detail.featureIdFor(type),
             type,
-            range: _rangeFor(type),
+            range: fetchRange,
           );
           return MapEntry(type, readings);
         }),
       );
+
+      // Data harian 00.00 butuh seluruh bacaan mentah (sama dengan website).
+      var aglrAll = _aglrAll;
+      if (sensors.contains(GemsSensorType.aglr)) {
+        final fetchedAll =
+            _rangeFor(GemsSensorType.aglr) == 'all' ||
+            _rangeFor(GemsSensorType.aglr) == dailyRange;
+        if (fetchedAll) {
+          aglrAll = results
+              .firstWhere((e) => e.key == GemsSensorType.aglr)
+              .value;
+        } else {
+          aglrAll ??= await widget.client.fetchReadings(
+            detail.featureIdFor(GemsSensorType.aglr),
+            GemsSensorType.aglr,
+            range: 'all',
+          );
+        }
+      }
 
       if (!mounted) return;
       setState(() {
@@ -91,6 +123,10 @@ class _GemsDeviceSheetState extends State<GemsDeviceSheet> {
         _readings
           ..clear()
           ..addEntries(results);
+        if (aglrAll != null && !identical(aglrAll, _aglrAll)) {
+          _aglrAll = aglrAll;
+          _aglrDaily = dailyMidnightReadings(aglrAll);
+        }
         if (_selectedType == null || !sensors.contains(_selectedType)) {
           _selectedType = sensors.isEmpty ? null : sensors.first;
         }
@@ -174,6 +210,7 @@ class _GemsDeviceSheetState extends State<GemsDeviceSheet> {
                       ],
                     ),
                   ),
+                  _FavoriteButton(kodeIntegrasi: widget.well.kodeIntegrasi),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
                     tooltip: 'Tutup',
@@ -206,6 +243,17 @@ class _GemsDeviceSheetState extends State<GemsDeviceSheet> {
                     ),
                 ],
               ),
+              if (gemsNotUpdating(
+                widget.well.latestTimestamp,
+                widget.referenceTime,
+              )) ...[
+                const SizedBox(height: 12),
+                _NotUpdatingBanner(
+                  lastReading: widget.well.latestTimestamp,
+                  referenceTime: widget.referenceTime,
+                  formatDate: _formatDate,
+                ),
+              ],
               const SizedBox(height: 16),
               if (_loading)
                 const Padding(
@@ -239,11 +287,28 @@ class _GemsDeviceSheetState extends State<GemsDeviceSheet> {
   }
 
   Widget _sensorPanel(GemsSensorType type) {
-    final readings = _readings[type] ?? const <GemsReadingPoint>[];
+    final isAglr = type == GemsSensorType.aglr;
+    final daily = isAglr && _rangeFor(type) == dailyRange;
+    final readings = daily
+        ? [for (final d in _aglrDaily.reversed) d.toPoint()]
+        : _readings[type] ?? const <GemsReadingPoint>[];
+
+    // Status AGLR = nilai jam 00.00 terakhir vs ambang batas alat,
+    // sama dengan website. Tanpa ambang batas: pakai status dari server.
+    final config = isAglr ? _detail?.statusConfig : null;
+    final lastDaily = _aglrDaily.isEmpty ? null : _aglrDaily.last;
+    final levelStatus = config != null && lastDaily != null
+        ? config.resolve(lastDaily.value)
+        : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _RangeChips(
+          options: [
+            ..._RangeChips.baseOptions,
+            if (isAglr) (dailyRange, 'Harian 00.00'),
+          ],
           selected: _rangeFor(type),
           onChanged: (range) {
             setState(() => _ranges[type] = range);
@@ -271,10 +336,15 @@ class _GemsDeviceSheetState extends State<GemsDeviceSheet> {
             status: type == GemsSensorType.aglr
                 ? widget.well.aglrStatus
                 : widget.well.flowStatus,
+            levelStatus: levelStatus,
+            statusDaily: levelStatus == null ? null : lastDaily,
+            statusConfig: config,
+            daily: daily,
             unit: type == GemsSensorType.aglr
                 ? 'm'
                 : (widget.well.flowUnit ?? 'l/s'),
             formatDate: _formatDate,
+            deviceName: widget.well.name,
           ),
       ],
     );
@@ -363,15 +433,22 @@ class _SensorTabs extends StatelessWidget {
 }
 
 class _RangeChips extends StatelessWidget {
-  const _RangeChips({required this.selected, required this.onChanged});
+  const _RangeChips({
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
 
+  final List<(String, String)> options;
   final String selected;
   final ValueChanged<String> onChanged;
 
-  static const _options = <(String, String)>[
+  /// Kode rentang harus sama dengan yang dikenal server
+  /// (1h/3h/6h/1d/3d/1w/1m/3m/6m/1y/all); kode lain dianggap "semua".
+  static const baseOptions = <(String, String)>[
     ('1d', '24 jam'),
-    ('7d', '7 hari'),
-    ('30d', '30 hari'),
+    ('1w', '7 hari'),
+    ('1m', '30 hari'),
     ('all', 'Semua'),
   ];
 
@@ -381,7 +458,7 @@ class _RangeChips extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (final option in _options)
+          for (final option in options)
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: GestureDetector(
@@ -429,14 +506,49 @@ class _SensorReadingPanel extends StatelessWidget {
     required this.status,
     required this.unit,
     required this.formatDate,
+    required this.deviceName,
+    this.levelStatus,
+    this.statusDaily,
+    this.statusConfig,
+    this.daily = false,
   });
 
   final GemsSensorType type;
   final GemsReadingPoint latest;
   final List<GemsReadingPoint> readings;
   final String? status;
+
+  /// Status AMAN/RAWAN/KRITIS/RUSAK dari nilai 00.00 terakhir (AGLR).
+  final GemsLevelStatus? levelStatus;
+  final GemsDailyReading? statusDaily;
+  final GemsStatusConfig? statusConfig;
+
+  /// true = [readings] berisi titik harian jam 00.00.
+  final bool daily;
+
+  static final _dayFormat = DateFormat("dd MMM yyyy '00.00'");
+
+  String _rowDate(DateTime? time) =>
+      daily && time != null ? _dayFormat.format(time) : formatDate(time);
   final String unit;
   final String Function(DateTime?) formatDate;
+  final String deviceName;
+
+  void _openFullscreen(BuildContext context, List<GemsReadingPoint> points) {
+    GemsTrendFullscreenPage.open(
+      context,
+      title: daily ? 'Tren ${type.label} Harian (00.00)' : 'Tren ${type.label}',
+      subtitle: deviceName,
+      readings: points,
+      color: type.color,
+      unit: unit,
+      decimals: type == GemsSensorType.aglr ? 2 : 1,
+      valueLabel: type == GemsSensorType.aglr ? 'Tinggi muka air' : 'Debit',
+      // Garis batas & status hanya untuk data harian jam 00.00.
+      statusConfig: daily ? statusConfig : null,
+      daily: daily,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -509,7 +621,9 @@ class _SensorReadingPanel extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Update ${formatDate(latest.timestamp)}',
+                      daily
+                          ? 'Nilai 00.00 · ${_rowDate(latest.timestamp)}'
+                          : 'Update ${formatDate(latest.timestamp)}',
                       style: const TextStyle(
                         fontSize: 11,
                         color: Color(0xFF7B93A0),
@@ -518,7 +632,19 @@ class _SensorReadingPanel extends StatelessWidget {
                   ],
                 ),
               ),
-              if (status != null)
+              // Status AGLR (AMAN/RAWAN/KRITIS/RUSAK) hanya berlaku untuk
+              // data harian jam 00.00, jadi tidak ditampilkan di mode
+              // realtime (24 jam / 7 hari / 30 hari / Semua).
+              if (type == GemsSensorType.aglr)
+                if (daily && levelStatus != null)
+                  StatusPill(
+                    text: levelStatus!.label,
+                    color: levelStatus!.color,
+                    softColor: levelStatus!.softColor,
+                  )
+                else
+                  const SizedBox.shrink()
+              else if (status != null)
                 StatusPill(
                   text: status!,
                   color: _statusColor(status!),
@@ -527,6 +653,15 @@ class _SensorReadingPanel extends StatelessWidget {
             ],
           ),
         ),
+        if (statusConfig != null && daily) ...[
+          const SizedBox(height: 14),
+          _ThresholdCard(
+            config: statusConfig!,
+            active: levelStatus,
+            statusDaily: statusDaily,
+            unit: unit,
+          ),
+        ],
         const SizedBox(height: 14),
         Container(
           width: double.infinity,
@@ -540,18 +675,41 @@ class _SensorReadingPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  'Tren bacaan',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                padding: const EdgeInsets.only(left: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        daily ? 'Tren harian (jam 00.00)' : 'Tren bacaan',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: IconButton(
+                        key: const Key('gems_trend_fullscreen'),
+                        padding: EdgeInsets.zero,
+                        iconSize: 20,
+                        color: type.color,
+                        tooltip: 'Layar penuh',
+                        onPressed: () => _openFullscreen(context, chartPoints),
+                        icon: const Icon(Icons.open_in_full_rounded),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 110,
-                child: _Sparkline(readings: chartPoints, color: type.color),
+              const SizedBox(height: 4),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _openFullscreen(context, chartPoints),
+                child: SizedBox(
+                  height: 110,
+                  child: _Sparkline(readings: chartPoints, color: type.color),
+                ),
               ),
             ],
           ),
@@ -573,9 +731,22 @@ class _SensorReadingPanel extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
                     children: [
+                      if (daily && statusConfig != null) ...[
+                        Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            color: statusConfig!
+                                .resolve(readings[i].value!)
+                                .color,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Expanded(
                         child: Text(
-                          formatDate(readings[i].timestamp),
+                          _rowDate(readings[i].timestamp),
                           style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF4C6470),
@@ -1015,6 +1186,493 @@ class _ErrorCard extends StatelessWidget {
             onPressed: onRetry,
             icon: const Icon(Icons.refresh_rounded, size: 18),
             label: const Text('Coba lagi'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kartu "Ambang Batas Status": judul + status yang berlaku, batang ambang
+/// berwarna (AMAN → RUSAK) dengan penanda posisi nilai 00.00 terakhir, dan
+/// keterangan rentang tiap status.
+class _ThresholdCard extends StatelessWidget {
+  const _ThresholdCard({
+    required this.config,
+    required this.active,
+    required this.statusDaily,
+    required this.unit,
+  });
+
+  final GemsStatusConfig config;
+  final GemsLevelStatus? active;
+  final GemsDailyReading? statusDaily;
+  final String unit;
+
+  static final _dayFormat = DateFormat('dd MMM yyyy');
+  static final _timeFormat = DateFormat('dd MMM HH:mm');
+
+  @override
+  Widget build(BuildContext context) {
+    final daily = statusDaily;
+    final statuses = [
+      for (final status in GemsLevelStatus.values)
+        if (config.ranges.containsKey(status)) status,
+    ];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE4EBEF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.speed_rounded,
+                size: 18,
+                color: Color(0xFF4C6470),
+              ),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'Ambang Batas Status',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF10262E),
+                  ),
+                ),
+              ),
+              if (active != null)
+                StatusPill(
+                  text: active!.label,
+                  color: active!.color,
+                  softColor: active!.softColor,
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (daily != null)
+            Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(text: 'Nilai jam 00.00 · '),
+                  TextSpan(
+                    text: _dayFormat.format(daily.day),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const TextSpan(text: ' · '),
+                  TextSpan(
+                    text: '${_fmt(daily.value)} $unit',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: active?.color ?? const Color(0xFF10262E),
+                    ),
+                  ),
+                  if (daily.sourceTime != daily.day)
+                    TextSpan(
+                      text:
+                          '\nDiambil dari bacaan '
+                          '${_timeFormat.format(daily.sourceTime)}',
+                      style: const TextStyle(fontSize: 10.5),
+                    ),
+                ],
+              ),
+              style: const TextStyle(
+                fontSize: 11.5,
+                height: 1.35,
+                color: Color(0xFF7B93A0),
+              ),
+            )
+          else
+            const Text(
+              'Status dihitung dari nilai jam 00.00 terakhir.',
+              style: TextStyle(fontSize: 11.5, color: Color(0xFF7B93A0)),
+            ),
+          const SizedBox(height: 14),
+          _ThresholdGauge(
+            config: config,
+            statuses: statuses,
+            value: daily?.value,
+            active: active,
+            unit: unit,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < statuses.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: _ThresholdLegendItem(
+                    status: statuses[i],
+                    range: config.ranges[statuses[i]]!,
+                    unit: unit,
+                    active: statuses[i] == active,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Angka ringkas: 25.00 → "25", 17.20 → "17.2", 17.06 → "17.06".
+String _fmt(double? v) {
+  if (v == null) return '…';
+  var text = v.toStringAsFixed(2);
+  if (text.contains('.')) {
+    text = text
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+  return text;
+}
+
+/// Batang berwarna AMAN → RUSAK; lebar tiap ruas sesuai rentangnya,
+/// dengan penanda di posisi nilai 00.00 terakhir.
+class _ThresholdGauge extends StatelessWidget {
+  const _ThresholdGauge({
+    required this.config,
+    required this.statuses,
+    required this.value,
+    required this.active,
+    required this.unit,
+  });
+
+  final GemsStatusConfig config;
+  final List<GemsLevelStatus> statuses;
+  final double? value;
+  final GemsLevelStatus? active;
+  final String unit;
+
+  /// Bobot lebar ruas: rentang (max - min); ruas tanpa batas lengkap dapat
+  /// bobot rata-rata agar tetap terlihat.
+  List<double> get _weights {
+    final spans = [
+      for (final s in statuses)
+        switch (config.ranges[s]!) {
+          GemsStatusRange(:final min?, :final max?) when max > min => max - min,
+          _ => null,
+        },
+    ];
+    final known = spans.whereType<double>();
+    final fallback = known.isEmpty
+        ? 1.0
+        : known.reduce((a, b) => a + b) / known.length;
+    // Ruas terlalu sempit tetap diberi lebar minimum supaya terbaca.
+    final total = [
+      for (final s in spans) s ?? fallback,
+    ].reduce((a, b) => a + b);
+    return [for (final s in spans) math.max(s ?? fallback, total * 0.12)];
+  }
+
+  /// Posisi penanda (0..1) dengan interpolasi di dalam ruas yang memuatnya.
+  double? _markerFraction(List<double> weights) {
+    final v = value;
+    if (v == null || active == null) return null;
+    final total = weights.reduce((a, b) => a + b);
+    var start = 0.0;
+    for (var i = 0; i < statuses.length; i++) {
+      final w = weights[i];
+      if (statuses[i] == active) {
+        final range = config.ranges[statuses[i]]!;
+        final min = range.min;
+        final max = range.max;
+        var t = 0.5;
+        if (min != null && max != null && max > min) {
+          t = ((v - min) / (max - min)).clamp(0.0, 1.0);
+        }
+        return ((start + w * t) / total).clamp(0.0, 1.0);
+      }
+      start += w;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final weights = _weights;
+    final fraction = _markerFraction(weights);
+    const barHeight = 10.0;
+    const bubbleHeight = 22.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final markerX = fraction == null ? null : fraction * width;
+        const bubbleWidth = 64.0;
+        final bubbleLeft = markerX == null
+            ? 0.0
+            : (markerX - bubbleWidth / 2).clamp(0.0, width - bubbleWidth);
+        final color = active?.color ?? AppColors.primary;
+
+        return SizedBox(
+          height: bubbleHeight + 6 + barHeight + 4,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: bubbleHeight + 6,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(barHeight),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < statuses.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 2),
+                        Expanded(
+                          flex: (weights[i] * 1000).round().clamp(1, 1 << 30),
+                          child: Container(
+                            height: barHeight,
+                            color: statuses[i].color.withValues(
+                              alpha: active == null || statuses[i] == active
+                                  ? 1
+                                  : 0.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (markerX != null) ...[
+                // Gelembung nilai di atas batang.
+                Positioned(
+                  left: bubbleLeft,
+                  top: 0,
+                  width: bubbleWidth,
+                  height: bubbleHeight,
+                  child: Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${_fmt(value)} $unit',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                // Penanda bulat di batang.
+                Positioned(
+                  left: markerX - 9,
+                  top: bubbleHeight + 6 + barHeight / 2 - 9,
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: color, width: 4),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.18),
+                          blurRadius: 4,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Ekor kecil dari gelembung ke penanda.
+                Positioned(
+                  left: markerX - 1,
+                  top: bubbleHeight,
+                  child: Container(width: 2, height: 6, color: color),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ThresholdLegendItem extends StatelessWidget {
+  const _ThresholdLegendItem({
+    required this.status,
+    required this.range,
+    required this.unit,
+    required this.active,
+  });
+
+  final GemsLevelStatus status;
+  final GemsStatusRange range;
+  final String unit;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+      decoration: BoxDecoration(
+        color: active ? status.softColor : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: active ? status.color : Colors.transparent,
+          width: 1.4,
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: status.color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  status.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: active ? status.color : const Color(0xFF4C6470),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${_fmt(range.min)}–${_fmt(range.max)} $unit',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                color: active
+                    ? const Color(0xFF10262E)
+                    : const Color(0xFF7B93A0),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tombol bintang: tambah/hapus alat dari daftar pantauan (disimpan di HP).
+class _FavoriteButton extends StatelessWidget {
+  const _FavoriteButton({required this.kodeIntegrasi});
+
+  final String kodeIntegrasi;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<GemsFavoritesStore>();
+    final favorite = store.contains(kodeIntegrasi);
+    return IconButton(
+      key: const Key('gems_device_favorite'),
+      tooltip: favorite ? 'Berhenti memantau' : 'Pantau alat ini',
+      visualDensity: VisualDensity.compact,
+      icon: Icon(
+        favorite ? Icons.star_rounded : Icons.star_outline_rounded,
+        color: favorite ? const Color(0xFFF5B301) : const Color(0xFF7B93A0),
+      ),
+      onPressed: () async {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        final added = await store.toggle(kodeIntegrasi);
+        messenger
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                added
+                    ? 'Alat ditambahkan ke daftar pantauan.'
+                    : 'Alat dihapus dari daftar pantauan.',
+              ),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+      },
+    );
+  }
+}
+
+/// Peringatan bila alat sudah lama tidak mengirim data.
+class _NotUpdatingBanner extends StatelessWidget {
+  const _NotUpdatingBanner({
+    required this.lastReading,
+    required this.referenceTime,
+    required this.formatDate,
+  });
+
+  final DateTime? lastReading;
+  final DateTime referenceTime;
+  final String Function(DateTime?) formatDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = GemsLiveState.stale.color;
+    final last = lastReading;
+    return Container(
+      key: const Key('gems_not_updating_banner'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: GemsLiveState.stale.softColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.portable_wifi_off_rounded, size: 20, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  last == null
+                      ? 'Alat belum pernah mengirim data'
+                      : 'Alat tidak mengirim data '
+                            '${gemsAgeLabel(referenceTime.difference(last))}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+                if (last != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Data terakhir ${formatDate(last)}. Nilai yang tampil '
+                    'adalah data lama.',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF4C6470),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../intake_sungai/widgets/op_fields.dart';
 import '../../shared/form_design.dart';
 import '../mata_air_form_provider.dart';
+import '../../shared/region_cascade_fields.dart';
 
 /// Mata Air Tab 2: Manfaat (air baku + irigasi).
 class MataAirStep2Manfaat extends StatelessWidget {
@@ -13,10 +14,6 @@ class MataAirStep2Manfaat extends StatelessWidget {
   Widget build(BuildContext context) {
     final form = context.watch<MataAirFormProvider>();
     const dec = TextInputType.numberWithOptions(decimal: true);
-    const areas = ['Jawa Timur', 'Jawa Tengah', 'Jawa Barat'];
-    const cities = ['Kab. Pacitan', 'Kab. Kediri', 'Kota Surabaya'];
-    const kecs = ['Pacitan', 'Kebonagung', 'Arjosari'];
-    const kels = ['Sukoharjo', 'Bangunsari', 'Sumberharjo'];
     return Column(
       children: [
         OpSectionCard(
@@ -42,29 +39,18 @@ class MataAirStep2Manfaat extends StatelessWidget {
           icon: Icons.location_on_outlined,
           accent: FormDesign.mataAir,
           children: [
-            OpDropdown(
-              label: 'Provinsi',
-              items: areas,
-              value: form.layProv,
-              onChanged: (v) => form.setDropdown(() => form.layProv = v),
-            ),
-            OpDropdown(
-              label: 'Kota/Kabupaten',
-              items: cities,
-              value: form.layKota,
-              onChanged: (v) => form.setDropdown(() => form.layKota = v),
-            ),
-            OpDropdown(
-              label: 'Kecamatan',
-              items: kecs,
-              value: form.layKec,
-              onChanged: (v) => form.setDropdown(() => form.layKec = v),
-            ),
-            OpDropdown(
-              label: 'Kelurahan/Desa',
-              items: kels,
-              value: form.layKel,
-              onChanged: (v) => form.setDropdown(() => form.layKel = v),
+            RegionCascadeFields(
+              provinsi: form.layProv,
+              kota: form.layKota,
+              kecamatan: form.layKec,
+              kelurahan: form.layKel,
+              onChanged: (prov, kota, kec, kel) => form.setDropdown(() {
+                form
+                  ..layProv = prov
+                  ..layKota = kota
+                  ..layKec = kec
+                  ..layKel = kel;
+              }),
             ),
           ],
         ),
@@ -102,29 +88,18 @@ class MataAirStep2Manfaat extends StatelessWidget {
           icon: Icons.map_outlined,
           accent: FormDesign.mataAir,
           children: [
-            OpDropdown(
-              label: 'Provinsi',
-              items: areas,
-              value: form.irProv,
-              onChanged: (v) => form.setDropdown(() => form.irProv = v),
-            ),
-            OpDropdown(
-              label: 'Kota/Kabupaten',
-              items: cities,
-              value: form.irKota,
-              onChanged: (v) => form.setDropdown(() => form.irKota = v),
-            ),
-            OpDropdown(
-              label: 'Kecamatan',
-              items: kecs,
-              value: form.irKec,
-              onChanged: (v) => form.setDropdown(() => form.irKec = v),
-            ),
-            OpDropdown(
-              label: 'Kelurahan/Desa',
-              items: kels,
-              value: form.irKel,
-              onChanged: (v) => form.setDropdown(() => form.irKel = v),
+            RegionCascadeFields(
+              provinsi: form.irProv,
+              kota: form.irKota,
+              kecamatan: form.irKec,
+              kelurahan: form.irKel,
+              onChanged: (prov, kota, kec, kel) => form.setDropdown(() {
+                form
+                  ..irProv = prov
+                  ..irKota = kota
+                  ..irKec = kec
+                  ..irKel = kel;
+              }),
             ),
           ],
         ),

@@ -14,11 +14,6 @@ class CoordinateDetailSheet extends StatefulWidget {
 }
 
 class _CoordinateDetailSheetState extends State<CoordinateDetailSheet> {
-  final _elevationService = ElevationService();
-  late final Future<double> _elevation = _elevationService.fetchElevation(
-    widget.point,
-  );
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -53,42 +48,68 @@ class _CoordinateDetailSheetState extends State<CoordinateDetailSheet> {
               ],
             ),
             const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceAlt,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  _InfoRow(
-                    label: 'Koordinat',
-                    value:
-                        '${widget.point.latitude.toStringAsFixed(6)}, '
-                        '${widget.point.longitude.toStringAsFixed(6)}',
-                  ),
-                  const Divider(height: 20),
-                  FutureBuilder<double>(
-                    future: _elevation,
-                    builder: (context, snapshot) {
-                      final String value;
-                      if (snapshot.connectionState != ConnectionState.done) {
-                        value = 'Memuat...';
-                      } else if (snapshot.hasError) {
-                        value = snapshot.error is ElevationException
-                            ? (snapshot.error! as ElevationException).message
-                            : 'Gagal memuat elevasi.';
-                      } else {
-                        value = '${snapshot.data!.toStringAsFixed(1)} mdpl';
-                      }
-                      return _InfoRow(label: 'Elevasi', value: value);
-                    },
-                  ),
-                ],
-              ),
-            ),
+            CoordinateElevationCard(point: widget.point),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Kartu berisi koordinat titik dan elevasinya (diambil dari layanan
+/// elevasi). Dipakai di sheet titik terpilih maupun sheet detail layer.
+class CoordinateElevationCard extends StatefulWidget {
+  const CoordinateElevationCard({super.key, required this.point});
+
+  final LatLng point;
+
+  @override
+  State<CoordinateElevationCard> createState() =>
+      _CoordinateElevationCardState();
+}
+
+class _CoordinateElevationCardState extends State<CoordinateElevationCard> {
+  final _elevationService = ElevationService();
+  late final Future<double> _elevation = _elevationService.fetchElevation(
+    widget.point,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _InfoRow(
+            label: 'Koordinat',
+            value:
+                '${widget.point.latitude.toStringAsFixed(6)}, '
+                '${widget.point.longitude.toStringAsFixed(6)}',
+          ),
+          const Divider(height: 20),
+          FutureBuilder<double>(
+            future: _elevation,
+            builder: (context, snapshot) {
+              final String value;
+              if (snapshot.connectionState != ConnectionState.done) {
+                value = 'Memuat...';
+              } else if (snapshot.hasError) {
+                value = snapshot.error is ElevationException
+                    ? (snapshot.error! as ElevationException).message
+                    : 'Gagal memuat elevasi.';
+              } else {
+                value = '${snapshot.data!.toStringAsFixed(1)} mdpl';
+              }
+              return _InfoRow(label: 'Elevasi', value: value);
+            },
+          ),
+        ],
       ),
     );
   }

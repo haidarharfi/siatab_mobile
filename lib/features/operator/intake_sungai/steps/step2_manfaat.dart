@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../intake_form_provider.dart';
 import '../../shared/form_design.dart';
 import '../widgets/op_fields.dart';
+import '../../../../data/region_repository.dart';
+import '../../shared/region_cascade_fields.dart';
 
 /// Langkah 2: Manfaat.
 class Step2Manfaat extends StatelessWidget {
@@ -43,29 +45,24 @@ class Step2Manfaat extends StatelessWidget {
           icon: Icons.location_on_outlined,
           accent: FormDesign.intakeSungai,
           children: [
-            OpDropdown(
-              label: 'Provinsi Layanan',
-              items: const ['Jawa Timur', 'Jawa Tengah'],
-              value: form.provLayanan,
-              onChanged: (v) => form.setDropdown(() => form.provLayanan = v),
-            ),
-            OpDropdown(
-              label: 'Kota Layanan',
-              items: const ['Kab. Pacitan', 'Kab. Kediri'],
-              value: form.kotaLayanan,
-              onChanged: (v) => form.setDropdown(() => form.kotaLayanan = v),
-            ),
-            OpDropdown(
-              label: 'Kecamatan Layanan',
-              items: const ['Pacitan', 'Kebonagung'],
-              value: form.kecLayanan,
-              onChanged: (v) => form.setDropdown(() => form.kecLayanan = v),
-            ),
-            OpDropdown(
-              label: 'Kelurahan Layanan',
-              items: const ['Sukoharjo', 'Bangunsari'],
-              value: form.kelLayanan,
-              onChanged: (v) => form.setDropdown(() => form.kelLayanan = v),
+            RegionCascadeFields(
+              provinsi: form.provLayanan,
+              kota: form.kotaLayanan,
+              kecamatan: form.kecLayanan,
+              kelurahan: form.kelLayanan,
+              labels: const {
+                RegionLevel.provinsi: 'Provinsi Layanan',
+                RegionLevel.kota: 'Kota Layanan',
+                RegionLevel.kecamatan: 'Kecamatan Layanan',
+                RegionLevel.kelurahan: 'Kelurahan Layanan',
+              },
+              onChanged: (prov, kota, kec, kel) => form.setDropdown(() {
+                form
+                  ..provLayanan = prov
+                  ..kotaLayanan = kota
+                  ..kecLayanan = kec
+                  ..kelLayanan = kel;
+              }),
             ),
           ],
         ),

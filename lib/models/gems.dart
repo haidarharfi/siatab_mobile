@@ -106,6 +106,23 @@ String describeGemsError(Object? error) {
   return text;
 }
 
+/// Alat dianggap "tidak update" bila bacaan terakhirnya lebih lama dari ini.
+const gemsNotUpdatingAfter = Duration(days: 1);
+
+bool gemsNotUpdating(DateTime? lastReading, DateTime reference) {
+  if (lastReading == null) return true;
+  return reference.difference(lastReading) > gemsNotUpdatingAfter;
+}
+
+/// "5 jam", "3 hari", "4 bulan", "2 tahun" — lama alat tidak mengirim data.
+String gemsAgeLabel(Duration age) {
+  final days = age.inDays;
+  if (days < 1) return '${age.inHours} jam';
+  if (days < 30) return '$days hari';
+  if (days < 365) return '${days ~/ 30} bulan';
+  return '${days ~/ 365} tahun';
+}
+
 class GemsWell {
   const GemsWell({
     required this.kodeIntegrasi,
@@ -271,7 +288,11 @@ class GemsDeviceDetail {
     this.flowMeterStatus,
     this.waterQualityStatus,
     this.featureIds = const {},
+    this.statusConfig,
   });
+
+  /// Ambang batas AMAN/RAWAN/KRITIS/RUSAK AGLR (null bila belum diisi).
+  final GemsStatusConfig? statusConfig;
 
   final int id;
   final String name;
@@ -357,4 +378,151 @@ class GemsReadingPoint {
     }
     return isValidGemsValue(value) ? this : null;
   }
+}
+
+/// Status muka air tanah AGLR, sama dengan website SIATAB.
+enum GemsLevelStatus { aman, rawan, kritis, rusak }
+
+extension GemsLevelStatusInfo on GemsLevelStatus {
+  /// Kunci di `status_config` dari server.
+  String get key => switch (this) {
+    GemsLevelStatus.aman => 'AMAN',
+    GemsLevelStatus.rawan => 'RAWAN',
+    GemsLevelStatus.kritis => 'KRITIS',
+    GemsLevelStatus.rusak => 'RUSAK',
+  };
+
+  String get label => key;
+
+  /// Warna sama dengan website (ViewAGLR.vue).
+  Color get color => switch (this) {
+    GemsLevelStatus.aman => const Color(0xFF22C55E),
+    GemsLevelStatus.rawan => const Color(0xFF3B82F6),
+    GemsLevelStatus.kritis => const Color(0xFFF59E0B),
+    GemsLevelStatus.rusak => const Color(0xFFEF4444),
+  };
+
+  Color get softColor => color.withValues(alpha: 0.12);
+}
+
+/// Satu batas status (min–max, dalam meter). Null = tanpa batas.
+class GemsStatusRange {
+  const GemsStatusRange({this.min, this.max});
+
+  final double? min;
+  final double? max;
+}
+
+/// Ambang batas AMAN/RAWAN/KRITIS/RUSAK per alat (`status_config`).
+class GemsStatusConfig {
+  const GemsStatusConfig(this.ranges);
+
+  final Map<GemsLevelStatus, GemsStatusRange> ranges;
+
+  bool get isEmpty => ranges.isEmpty;
+
+  static GemsStatusConfig? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final ranges = <GemsLevelStatus, GemsStatusRange>{};
+    for (final status in GemsLevelStatus.values) {
+      final rule = raw[status.key];
+      if (rule is! Map) continue;
+      ranges[status] = GemsStatusRange(
+        min: parseGemsDouble(rule['min']),
+        max: parseGemsDouble(rule['max']),
+      );
+    }
+    return ranges.isEmpty ? null : GemsStatusConfig(ranges);
+  }
+
+  /// Bentuk JSON sama dengan `status_config` dari server (untuk cache).
+  Map<String, dynamic> toJson() => {
+    for (final entry in ranges.entries)
+      entry.key.key: {'min': entry.value.min, 'max': entry.value.max},
+  };
+
+  /// Aturan sama persis dengan website & backend
+  /// (`resolveWaterLevelStatus`): dicek RUSAK → KRITIS → RAWAN → AMAN;
+  /// melewati batas atas RUSAK tetap RUSAK; selain itu AMAN.
+  GemsLevelStatus resolve(double level) {
+    const order = [
+      GemsLevelStatus.rusak,
+      GemsLevelStatus.kritis,
+      GemsLevelStatus.rawan,
+      GemsLevelStatus.aman,
+    ];
+    for (final status in order) {
+      final rule = ranges[status];
+      if (rule == null) continue;
+      final minOk = rule.min == null || level >= rule.min!;
+      final maxOk = rule.max == null || level <= rule.max!;
+      if (minOk && maxOk) return status;
+    }
+    final rusakMax = ranges[GemsLevelStatus.rusak]?.max;
+    if (rusakMax != null && level > rusakMax) return GemsLevelStatus.rusak;
+    return GemsLevelStatus.aman;
+  }
+}
+
+/// Satu titik harian jam 00.00 (seperti grafik "Per Jam 00.00" di website).
+class GemsDailyReading {
+  const GemsDailyReading({
+    required this.day,
+    required this.value,
+    required this.sourceTime,
+  });
+
+  /// Tanggal, jam 00:00.
+  final DateTime day;
+  final double value;
+
+  /// Waktu bacaan asli yang dipakai (bisa 23:55 hari sebelumnya, 00:05, dst).
+  final DateTime sourceTime;
+
+  GemsReadingPoint toPoint() => GemsReadingPoint(timestamp: day, value: value);
+}
+
+/// Ambil satu nilai per hari untuk jam 00.00, dengan aturan yang sama
+/// dengan website (ViewAGLR.vue `normalizeMiniReadings`):
+/// 1. bacaan tepat 00:00;
+/// 2. kalau tidak ada, bacaan terakhir sebelum 00:00 (maks. 24 jam);
+/// 3. kalau tidak ada, bacaan pertama setelah 00:00 di hari yang sama.
+/// Hasil diurutkan dari yang terlama.
+List<GemsDailyReading> dailyMidnightReadings(List<GemsReadingPoint> readings) {
+  final rows = [
+    for (final r in readings)
+      if (r.timestamp != null && isValidGemsValue(r.value)) r,
+  ]..sort((a, b) => a.timestamp!.compareTo(b.timestamp!));
+  if (rows.isEmpty) return const [];
+
+  DateTime dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
+  final days = <DateTime>{for (final r in rows) dayOf(r.timestamp!)}.toList()
+    ..sort();
+
+  final result = <GemsDailyReading>[];
+  var cursor = 0; // indeks bacaan pertama yang >= target hari ini
+  for (final day in days) {
+    while (cursor < rows.length && rows[cursor].timestamp!.isBefore(day)) {
+      cursor++;
+    }
+    GemsReadingPoint? selected;
+    if (cursor < rows.length && rows[cursor].timestamp == day) {
+      selected = rows[cursor];
+    } else if (cursor > 0 &&
+        day.difference(rows[cursor - 1].timestamp!) <=
+            const Duration(hours: 24)) {
+      selected = rows[cursor - 1];
+    } else if (cursor < rows.length && dayOf(rows[cursor].timestamp!) == day) {
+      selected = rows[cursor];
+    }
+    if (selected == null) continue;
+    result.add(
+      GemsDailyReading(
+        day: day,
+        value: selected.value!,
+        sourceTime: selected.timestamp!,
+      ),
+    );
+  }
+  return result;
 }

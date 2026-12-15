@@ -52,9 +52,17 @@ Map<String, dynamic> _parseCoordinateRowsIsolate(String raw) {
 }
 
 class GemsApiException implements Exception {
-  GemsApiException(this.message);
+  GemsApiException(this.message, {this.statusCode, this.retryAfter});
 
   final String message;
+
+  /// Kode HTTP dari server (mis. 429 = terlalu banyak permintaan).
+  final int? statusCode;
+
+  /// Saran jeda dari header `Retry-After` (untuk 429).
+  final Duration? retryAfter;
+
+  bool get isRateLimited => statusCode == 429;
 
   @override
   String toString() => message;
@@ -230,6 +238,18 @@ class GemsApiClient {
     return snapshot;
   }
 
+  /// `status_config` bisa datang sebagai objek atau string JSON.
+  static Object? _decodeMaybeJson(Object? value) {
+    if (value is String && value.trim().startsWith('{')) {
+      try {
+        return jsonDecode(value);
+      } catch (_) {
+        return null;
+      }
+    }
+    return value;
+  }
+
   Future<GemsDeviceDetail?> fetchDeviceDetail(String kodeIntegrasi) async {
     final body = await _getJson(
       '/api/device/find-by-kode-integrasi',
@@ -237,7 +257,35 @@ class GemsApiClient {
     );
     final data = _dataOf(body);
     if (data is! Map<String, dynamic>) return null;
+    return _parseDeviceDetail(data, kodeIntegrasi);
+  }
 
+  /// Semua perangkat GeMS sekaligus (satu permintaan), termasuk ambang batas
+  /// `status_config` dan `feature_ids`. Kunci: kode integrasi.
+  ///
+  /// Respons cukup besar (±800 KB), jadi dipakai seperlunya saja.
+  Future<Map<String, GemsDeviceDetail>> fetchAllDevices() async {
+    final body = await _getJson('/api/device');
+    final data = _dataOf(body);
+    final rows = data is List
+        ? data
+        : data is Map<String, dynamic> && data['data'] is List
+        ? data['data'] as List
+        : const <dynamic>[];
+    final result = <String, GemsDeviceDetail>{};
+    for (final row in rows.whereType<Map<String, dynamic>>()) {
+      final kode = parseGemsString(row['kode_integrasi']);
+      if (kode == null) continue;
+      final detail = _parseDeviceDetail(row, kode);
+      if (detail != null) result.putIfAbsent(kode, () => detail);
+    }
+    return result;
+  }
+
+  GemsDeviceDetail? _parseDeviceDetail(
+    Map<String, dynamic> data,
+    String kodeIntegrasi,
+  ) {
     final id = (data['id'] as num?)?.toInt();
     if (id == null) return null;
 
@@ -286,6 +334,9 @@ class GemsApiClient {
       flowMeterStatus: parseGemsString(data['flow_meter_status']),
       waterQualityStatus: parseGemsString(data['water_quality_status']),
       featureIds: featureIds,
+      statusConfig: GemsStatusConfig.fromJson(
+        _decodeMaybeJson(data['status_config']),
+      ),
     );
   }
 
@@ -402,9 +453,20 @@ class GemsApiClient {
       _tokenService.invalidate();
       return _getBody(path, query: query, retrying: true);
     }
+    if (response.statusCode == 429) {
+      final seconds = int.tryParse(
+        response.headers['retry-after']?.trim() ?? '',
+      );
+      throw GemsApiException(
+        'Server GeMS sedang membatasi permintaan. Coba lagi sebentar lagi.',
+        statusCode: 429,
+        retryAfter: seconds == null ? null : Duration(seconds: seconds),
+      );
+    }
     if (response.statusCode != 200) {
       throw GemsApiException(
         'Gagal memuat data GeMS (${response.statusCode}).',
+        statusCode: response.statusCode,
       );
     }
     return response.body;

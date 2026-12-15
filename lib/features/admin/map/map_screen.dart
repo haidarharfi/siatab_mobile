@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../../../data/auth_service.dart';
 import '../../../data/gems_api_client.dart';
+import '../../../data/gems_favorites_store.dart';
 import '../../../data/map_theme_api_client.dart';
 import '../../../data/water_asset_repository.dart';
 import '../../../models/gems.dart';
@@ -23,6 +24,8 @@ import 'map_geo_service.dart';
 import 'map_overlays.dart';
 import '../shared/boundary_detail_sheet.dart';
 import '../shared/coordinate_detail_sheet.dart';
+import 'asset_search_sheet.dart';
+import 'gems_status_summary_screen.dart';
 
 enum _MapMode { assets, gems }
 
@@ -110,6 +113,10 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   List<NearbyAssetMatch> _nearbyMatches = const [];
   bool _nearbyLoading = false;
   WaterAsset? _focusedNearbyAsset;
+
+  /// Aset hasil pencarian: selalu ditampilkan walau filter kategori/balai
+  /// sedang tidak menampilkannya.
+  WaterAsset? _searchedAsset;
 
   // In-app & external routing state
   WaterAsset? _routeDestination;
@@ -622,6 +629,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       _nearbyMatches = const [];
       _nearbyLoading = false;
       _focusedNearbyAsset = null;
+      _searchedAsset = null;
       _routeDestination = null;
       _routeOrigin = null;
       _routeResult = null;
@@ -694,6 +702,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     }
   }
 
+  void _openGemsStatusSummary() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const GemsStatusSummaryScreen()),
+    );
+  }
+
   void _showGemsDetail(GemsWell well) {
     showModalBottomSheet(
       context: context,
@@ -713,7 +727,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
 
   bool _boundaryDetailOpen = false;
 
-  void _showBoundaryDetail(List<MapBoundaryFeature> features) {
+  void _showBoundaryDetail(List<MapBoundaryFeature> features, LatLng point) {
     if (_boundaryDetailOpen) return;
     _boundaryDetailOpen = true;
     showModalBottomSheet(
@@ -723,7 +737,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => BoundaryDetailSheet(features: features),
+      builder: (_) => BoundaryDetailSheet(features: features, point: point),
     ).whenComplete(() => _boundaryDetailOpen = false);
   }
 
@@ -1336,6 +1350,28 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     });
   }
 
+  Future<void> _openAssetSearch() async {
+    final assets = context
+        .read<WaterAssetRepository>()
+        .allAssets
+        .where((a) => a.hasValidCoordinates)
+        .toList();
+    final picked = await AssetSearchSheet.show(context, assets);
+    if (picked == null || !mounted) return;
+    _setMapMode(_MapMode.assets);
+    setState(() {
+      _searchedAsset = picked;
+      _measuring = false;
+    });
+    final target = LatLng(picked.lat, picked.lng);
+    final zoom = _mapController.camera.zoom < 15
+        ? 15.0
+        : _mapController.camera.zoom;
+    _animatedMoveTo(target, zoom);
+    await Future<void>.delayed(const Duration(milliseconds: 450));
+    if (mounted) _showDetail(picked);
+  }
+
   Future<void> _openExternalGoogleMaps() async {
     final dest = _routeDestination;
     if (dest == null) return;
@@ -1369,6 +1405,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               .where((a) => _filter == null || a.category == _filter)
               .toList();
     final gemsWells = _visibleGemsWells;
+    final gemsFavorites = context.watch<GemsFavoritesStore>();
     final pendingZoomLayer = _pendingZoomLayer;
 
     final nearbyCenter = _nearbyCenterPoint;
@@ -1383,6 +1420,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         for (final match in _nearbyMatches) match.asset.id: match.asset,
       if (_mode == _MapMode.assets && routeDest != null)
         routeDest.id: routeDest,
+      if (_mode == _MapMode.assets && _searchedAsset != null)
+        _searchedAsset!.id: _searchedAsset!,
     };
     final displayedAssetsAll = displayedMap.values.toList();
     final paddedBounds = _viewportPaddedBounds;
@@ -1391,6 +1430,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         : displayedAssetsAll.where((asset) {
             if (nearbyIds.contains(asset.id) ||
                 routeDest?.id == asset.id ||
+                _searchedAsset?.id == asset.id ||
                 _focusedNearbyAsset?.id == asset.id) {
               return true;
             }
@@ -1432,6 +1472,14 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            key: const Key('map_asset_search'),
+            tooltip: 'Cari aset',
+            icon: const Icon(Icons.search_rounded),
+            onPressed: _openAssetSearch,
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
           child: _MapModeSwitch(mode: _mode, onChanged: _setMapMode),
@@ -1478,12 +1526,17 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                           }
                         }
                       }
+                      // Tandai titik yang diketuk; koordinat & elevasinya
+                      // selalu ditampilkan, termasuk di dalam area layer.
+                      setState(() => _pickedPoint = point);
                       if (bestPerLayer.isNotEmpty) {
-                        _showBoundaryDetail(bestPerLayer.values.toList());
+                        _showBoundaryDetail(
+                          bestPerLayer.values.toList(),
+                          point,
+                        );
                       } else {
                         // No active thematic layer covers this point -
                         // fall back to plain coordinate + elevation lookup.
-                        setState(() => _pickedPoint = point);
                         _showCoordinateDetail(point);
                       }
                     },
@@ -1624,6 +1677,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                                       onTap: () => _showGemsDetail(well),
                                       child: _GemsMapPin(
                                         well: well,
+                                        favorite: gemsFavorites.contains(
+                                          well.kodeIntegrasi,
+                                        ),
                                         liveState: well.liveStateAt(
                                           _gemsSnapshot?.referenceTime ??
                                               DateTime.now(),
@@ -1821,6 +1877,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                       filter: _gemsSensorFilter,
                       onFilterChanged: (value) =>
                           setState(() => _gemsSensorFilter = value),
+                      onOpenSummary: _openGemsStatusSummary,
                       onRefresh: () {
                         // Remount peta juga supaya error build FlutterMap
                         // (mis. saat kehabisan memori) bisa pulih.
@@ -2514,10 +2571,15 @@ class _MapModeSwitch extends StatelessWidget {
 }
 
 class _GemsMapPin extends StatelessWidget {
-  const _GemsMapPin({required this.well, required this.liveState});
+  const _GemsMapPin({
+    required this.well,
+    required this.liveState,
+    this.favorite = false,
+  });
 
   final GemsWell well;
   final GemsLiveState liveState;
+  final bool favorite;
 
   @override
   Widget build(BuildContext context) {
@@ -2540,7 +2602,25 @@ class _GemsMapPin extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(icon, color: Colors.white, size: 15),
+      child: favorite
+          ? Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Icon(icon, color: Colors.white, size: 15),
+                const Positioned(
+                  right: -7,
+                  top: -7,
+                  child: Icon(
+                    Icons.star_rounded,
+                    size: 16,
+                    color: Color(0xFFF5B301),
+                    shadows: [Shadow(color: Colors.white, blurRadius: 3)],
+                  ),
+                ),
+              ],
+            )
+          : Icon(icon, color: Colors.white, size: 15),
     );
   }
 }
@@ -2553,8 +2633,10 @@ class _GemsPanel extends StatelessWidget {
     required this.filter,
     required this.onFilterChanged,
     required this.onRefresh,
+    required this.onOpenSummary,
   });
 
+  final VoidCallback onOpenSummary;
   final GemsSnapshot? snapshot;
   final bool loading;
   final String? error;
@@ -2678,6 +2760,44 @@ class _GemsPanel extends StatelessWidget {
                     onTap: () => onFilterChanged(filter == type ? null : type),
                   ),
               ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          InkWell(
+            key: const Key('gems_open_status_summary'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: onOpenSummary,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.fact_check_rounded,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                  SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      'Status harian AGLR & alat dipantau',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: AppColors.primary,
+                  ),
+                ],
+              ),
             ),
           ),
         ],

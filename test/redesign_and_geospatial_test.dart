@@ -10,6 +10,7 @@ import 'package:siatab_mobile/core/utils/number_formatters.dart';
 import 'package:siatab_mobile/data/api_client.dart';
 import 'package:siatab_mobile/data/auth_service.dart';
 import 'package:siatab_mobile/data/gems_api_client.dart';
+import 'package:siatab_mobile/data/gems_favorites_store.dart';
 import 'package:siatab_mobile/data/local/app_database.dart';
 import 'package:siatab_mobile/data/local/asset_local_store.dart';
 import 'package:siatab_mobile/data/map_theme_api_client.dart';
@@ -225,6 +226,9 @@ void main() {
             ),
             Provider<MapThemeApiClient>.value(value: _FakeMapThemeApiClient()),
             Provider<GemsApiClient>.value(value: _FakeGemsApiClient()),
+            ChangeNotifierProvider<GemsFavoritesStore>(
+              create: (_) => GemsFavoritesStore(),
+            ),
           ],
           child: const MaterialApp(home: MainShell()),
         ),
@@ -464,6 +468,9 @@ void main() {
             ),
             Provider<MapThemeApiClient>.value(value: _FakeMapThemeApiClient()),
             Provider<GemsApiClient>.value(value: _FakeGemsApiClient()),
+            ChangeNotifierProvider<GemsFavoritesStore>(
+              create: (_) => GemsFavoritesStore(),
+            ),
           ],
           child: const MaterialApp(home: MapScreen()),
         ),
@@ -546,6 +553,9 @@ void main() {
             ),
             Provider<MapThemeApiClient>.value(value: _FakeMapThemeApiClient()),
             Provider<GemsApiClient>.value(value: _FakeGemsApiClient()),
+            ChangeNotifierProvider<GemsFavoritesStore>(
+              create: (_) => GemsFavoritesStore(),
+            ),
           ],
           child: const MaterialApp(home: MapScreen()),
         ),

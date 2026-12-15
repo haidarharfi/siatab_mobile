@@ -2,18 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import 'data/api_client.dart';
 import 'data/auth_service.dart';
 import 'data/gems_api_client.dart';
+import 'data/gems_daily_status_service.dart';
+import 'data/gems_favorites_store.dart';
 import 'data/local/app_database.dart';
 import 'data/local/asset_local_store.dart';
 import 'data/map_theme_api_client.dart';
 import 'data/network/network_status_service.dart';
 import 'data/public_asset_api_client.dart';
 import 'data/public_map_token_service.dart';
+import 'data/region_repository.dart';
 import 'data/water_asset_repository.dart';
 import 'core/theme/app_theme.dart';
 import 'features/shell/main_shell.dart';
@@ -28,10 +32,22 @@ void main() {
 
   _configureMemoryLimits();
   _configureErrorHandling();
+  _configureMapTileCache();
 
   runZonedGuarded(() => runApp(const SiatabApp()), (error, stackTrace) {
     debugPrint('Uncaught async error: $error\n$stackTrace');
   });
+}
+
+/// Tile OpenStreetMap dikirim dengan header cache yang sudah kedaluwarsa saat
+/// diterima, sehingga tanpa pengaturan ini setiap tile di cache selalu dicek
+/// ulang ke server sebelum tampil (peta lambat muncul tiap aplikasi dibuka).
+/// Anggap tile tersimpan tetap segar 14 hari agar langsung tampil dari cache.
+/// Harus dipanggil sebelum peta pertama dibuat (instance bersifat singleton).
+void _configureMapTileCache() {
+  BuiltInMapCachingProvider.getOrCreateInstance(
+    overrideFreshAge: const Duration(days: 14),
+  );
 }
 
 /// Batasi cache gambar agar peta/tile tidak menghabiskan memori perangkat,
@@ -144,11 +160,14 @@ class _SiatabAppState extends State<SiatabApp> {
   late final MapThemeApiClient _mapThemeApiClient;
   late final PublicAssetApiClient _publicAssetApiClient;
   late final GemsApiClient _gemsApiClient;
+  late final RegionRepository _regionRepository;
+  late final GemsDailyStatusService _gemsDailyStatusService;
+  late final GemsFavoritesStore _gemsFavoritesStore;
   late final NetworkStatusService _networkStatusService;
   late final AssetLocalStore _assetLocalStore;
   late final ShellController _shellController;
 
-  static const _minimumSplashDuration = Duration(seconds: 4);
+  static const _minimumSplashDuration = Duration(seconds: 2);
 
   bool _minimumSplashElapsed = false;
   Timer? _splashTimer;
@@ -165,6 +184,9 @@ class _SiatabAppState extends State<SiatabApp> {
     _mapThemeApiClient = MapThemeApiClient(_publicMapTokenService);
     _publicAssetApiClient = PublicAssetApiClient(_publicMapTokenService);
     _gemsApiClient = GemsApiClient(_publicMapTokenService);
+    _regionRepository = RegionRepository(_publicMapTokenService);
+    _gemsDailyStatusService = GemsDailyStatusService(_gemsApiClient);
+    _gemsFavoritesStore = GemsFavoritesStore()..load();
     _networkStatusService = NetworkStatusService();
     _assetLocalStore = AssetLocalStore(AppDatabase.instance);
     _shellController = ShellController();
@@ -184,6 +206,8 @@ class _SiatabAppState extends State<SiatabApp> {
     _repository.dispose();
     _networkStatusService.dispose();
     _shellController.dispose();
+    _gemsDailyStatusService.dispose();
+    _gemsFavoritesStore.dispose();
     super.dispose();
   }
 
@@ -201,6 +225,9 @@ class _SiatabAppState extends State<SiatabApp> {
         Provider.value(value: _mapThemeApiClient),
         Provider.value(value: _publicAssetApiClient),
         Provider.value(value: _gemsApiClient),
+        Provider.value(value: _regionRepository),
+        ChangeNotifierProvider.value(value: _gemsDailyStatusService),
+        ChangeNotifierProvider.value(value: _gemsFavoritesStore),
       ],
       child: MaterialApp(
         title: 'SIATAB',

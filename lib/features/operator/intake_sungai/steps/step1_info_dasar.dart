@@ -7,6 +7,8 @@ import '../../shared/field_info.dart';
 import '../../shared/form_design.dart';
 import '../widgets/op_fields.dart';
 import '../widgets/op_gps_kondisi.dart';
+import '../../../../data/region_repository.dart';
+import '../../shared/region_cascade_fields.dart';
 
 /// Langkah 1: Info Dasar (informasi dasar + koordinat + WS + administrasi).
 class Step1InfoDasar extends StatefulWidget {
@@ -200,37 +202,29 @@ class _Step1InfoDasarState extends State<Step1InfoDasar> {
         const SizedBox(height: 12),
         OpSectionCard(
           title: 'Lokasi Administrasi',
-          subtitle: 'Dropdown berjenjang (data dummy untuk preview)',
+          subtitle: 'Data wilayah resmi dari server SIATAB',
           icon: Icons.location_city_outlined,
           accent: FormDesign.intakeSungai,
           children: [
-            OpDropdown(
-              label: 'Provinsi',
-              items: const ['Jawa Timur', 'Jawa Tengah', 'Jawa Barat'],
-              value: form.provinsi,
-              required: true,
-              onChanged: (v) => form.setDropdown(() => form.provinsi = v),
-            ),
-            OpDropdown(
-              label: 'Kabupaten/Kota',
-              items: const ['Kab. Pacitan', 'Kab. Kediri', 'Kota Surabaya'],
-              value: form.kota,
-              required: true,
-              onChanged: (v) => form.setDropdown(() => form.kota = v),
-            ),
-            OpDropdown(
-              label: 'Kecamatan',
-              items: const ['Pacitan', 'Kebonagung', 'Arjosari'],
-              value: form.kecamatan,
-              required: true,
-              onChanged: (v) => form.setDropdown(() => form.kecamatan = v),
-            ),
-            OpDropdown(
-              label: 'Kelurahan/Desa',
-              items: const ['Sukoharjo', 'Bangunsari', 'Sumberharjo'],
-              value: form.kelurahan,
-              required: true,
-              onChanged: (v) => form.setDropdown(() => form.kelurahan = v),
+            RegionCascadeFields(
+              provinsi: form.provinsi,
+              kota: form.kota,
+              kecamatan: form.kecamatan,
+              kelurahan: form.kelurahan,
+              requiredLevels: {
+                RegionLevel.provinsi,
+                RegionLevel.kota,
+                RegionLevel.kecamatan,
+                RegionLevel.kelurahan,
+              },
+              kotaLabel: 'Kabupaten/Kota',
+              onChanged: (prov, kota, kec, kel) => form.setDropdown(() {
+                form
+                  ..provinsi = prov
+                  ..kota = kota
+                  ..kecamatan = kec
+                  ..kelurahan = kel;
+              }),
             ),
           ],
         ),

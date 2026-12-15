@@ -6,6 +6,7 @@ import '../../shared/field_info.dart';
 import '../../shared/form_design.dart';
 import '../../intake_sungai/widgets/op_gps_kondisi.dart';
 import '../embung_form_provider.dart';
+import '../../shared/region_cascade_fields.dart';
 
 /// Embung Tab 1: Info Dasar (putih, aksen navy/oranye).
 class EmbungStep1Info extends StatelessWidget {
@@ -167,33 +168,22 @@ class EmbungStep1Info extends StatelessWidget {
         const SizedBox(height: 12),
         OpSectionCard(
           title: 'Lokasi Administratif',
-          subtitle: 'Dropdown dummy untuk preview',
+          subtitle: 'Data wilayah resmi dari server SIATAB',
           icon: Icons.location_city_outlined,
           accent: FormDesign.embung,
           children: [
-            OpDropdown(
-              label: 'Provinsi',
-              items: const ['Jawa Timur', 'Jawa Tengah', 'Jawa Barat'],
-              value: form.provinsi,
-              onChanged: (v) => form.setDropdown(() => form.provinsi = v),
-            ),
-            OpDropdown(
-              label: 'Kota/Kabupaten',
-              items: const ['Kab. Kediri', 'Kab. Pacitan', 'Kota Surabaya'],
-              value: form.kota,
-              onChanged: (v) => form.setDropdown(() => form.kota = v),
-            ),
-            OpDropdown(
-              label: 'Kecamatan',
-              items: const ['Grogol', 'Pacitan', 'Kebonagung'],
-              value: form.kecamatan,
-              onChanged: (v) => form.setDropdown(() => form.kecamatan = v),
-            ),
-            OpDropdown(
-              label: 'Kelurahan/Desa',
-              items: const ['Gambyok', 'Sukoharjo', 'Bangunsari'],
-              value: form.kelurahan,
-              onChanged: (v) => form.setDropdown(() => form.kelurahan = v),
+            RegionCascadeFields(
+              provinsi: form.provinsi,
+              kota: form.kota,
+              kecamatan: form.kecamatan,
+              kelurahan: form.kelurahan,
+              onChanged: (prov, kota, kec, kel) => form.setDropdown(() {
+                form
+                  ..provinsi = prov
+                  ..kota = kota
+                  ..kecamatan = kec
+                  ..kelurahan = kel;
+              }),
             ),
             OpTextField(
               label: 'Keterangan Lokasi',
