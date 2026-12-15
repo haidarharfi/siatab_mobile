@@ -489,6 +489,7 @@ void main() {
       expect(find.text('1 km'), findsOneWidget);
       expect(find.text('3 km'), findsOneWidget);
       expect(find.text('5 km'), findsOneWidget);
+      expect(find.text('10 km'), findsOneWidget);
       expect(find.byType(CircleLayer), findsOneWidget);
       expect(find.textContaining('Sumur Bor JIAT-04 •'), findsOneWidget);
 
@@ -498,6 +499,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(
         find.text('1 aset dalam radius 5 km dari lokasi Anda'),
+        findsOneWidget,
+      );
+
+      // Resize radius to 10 km.
+      await tester.tap(find.text('10 km'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.textContaining('dalam radius 10 km dari lokasi Anda'),
         findsOneWidget,
       );
 

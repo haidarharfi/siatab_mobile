@@ -67,7 +67,7 @@ class FindNearbyFloatingPill extends StatelessWidget {
   }
 }
 
-/// Floating top bar during user-centered Nearby Radius mode (`1 km`, `3 km`, `5 km`).
+/// Floating top bar during user-centered Nearby Radius mode (`1 km`, `3 km`, `5 km`, `10 km`).
 class NearbyRadiusBar extends StatelessWidget {
   const NearbyRadiusBar({
     super.key,
@@ -82,7 +82,7 @@ class NearbyRadiusBar extends StatelessWidget {
   final ValueChanged<double> onRadiusChanged;
   final VoidCallback onClose;
 
-  static const _options = [1.0, 3.0, 5.0];
+  static const _options = [1.0, 3.0, 5.0, 10.0];
 
   @override
   Widget build(BuildContext context) {
@@ -152,26 +152,29 @@ class NearbyRadiusBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              const Text(
-                'Radius:',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textMuted,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                const Text(
+                  'Radius:',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textMuted,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              for (final km in _options) ...[
-                _RadiusChip(
-                  label: '${km.toInt()} km',
-                  selected: radiusKm == km,
-                  onTap: () => onRadiusChanged(km),
-                ),
-                if (km != _options.last) const SizedBox(width: 6),
+                const SizedBox(width: 8),
+                for (final km in _options) ...[
+                  _RadiusChip(
+                    label: '${km.toInt()} km',
+                    selected: radiusKm == km,
+                    onTap: () => onRadiusChanged(km),
+                  ),
+                  if (km != _options.last) const SizedBox(width: 6),
+                ],
               ],
-            ],
+            ),
           ),
         ],
       ),
@@ -251,7 +254,7 @@ class NearbyAssetsCarousel extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Tidak ada infrastruktur lain dalam radius ${radiusKm.toInt()} km. Coba perluas ke 3 km atau 5 km.',
+                'Tidak ada infrastruktur lain dalam radius ${radiusKm.toInt()} km. Coba perluas ke 5 km atau 10 km.',
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
