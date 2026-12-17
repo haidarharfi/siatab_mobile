@@ -17,16 +17,17 @@ import '../sumur/sumur_form_screen.dart';
 /// Halaman list data per kategori (ala web SIATAB):
 /// metrik verifikasi + search + filter + kartu item + FAB tambah draft.
 ///
-/// [category] null = mode Embung: belum ada API sehingga list selalu kosong,
-/// namun alur (metrik + empty state + FAB ke form draft) tetap sama.
+/// [category] null tidak lagi dipakai: embung kini punya kategori sendiri dan
+/// datanya dibaca dari endpoint publik `/api/public/embung`.
 class OperatorListScreen extends StatefulWidget {
   const OperatorListScreen({super.key, required this.category});
 
-  const OperatorListScreen.embung({super.key}) : category = null;
+  const OperatorListScreen.embung({super.key})
+    : category = AssetCategory.embung;
 
   final AssetCategory? category;
 
-  bool get isEmbung => category == null;
+  bool get isEmbung => category == AssetCategory.embung;
 
   @override
   State<OperatorListScreen> createState() => _OperatorListScreenState();
@@ -110,7 +111,7 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
         .length;
     final unverified = total - verified - reverify;
 
-    // Embung: identitas navy sesuai spek (belum ada API/kategori).
+    // Embung kini punya kategori sendiri (data dari endpoint publik).
     final title = category?.label ?? 'Embung';
     final loading =
         category != null &&

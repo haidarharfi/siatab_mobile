@@ -285,7 +285,12 @@ class WaterAssetRepository extends ChangeNotifier {
     }
 
     try {
-      final rows = _isPublicMode
+      // Embung belum punya endpoint privat yang terdokumentasi; pakai endpoint
+      // publik `/api/public/embung` untuk semua peran. Operator tetap tersaring
+      // per balai lewat `_visible()`.
+      final usePublic =
+          _isPublicMode || category == AssetCategory.embung;
+      final rows = usePublic
           ? await _loadPublicRows(category, generation)
           : await _loadPrivateRows(category, generation);
       if (generation != _generation ||

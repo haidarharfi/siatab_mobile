@@ -19,12 +19,6 @@ class OperatorMenuScreen extends StatelessWidget {
     );
   }
 
-  void _bukaEmbung(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const OperatorListScreen.embung()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final repository = context.watch<WaterAssetRepository>();
@@ -86,13 +80,11 @@ class OperatorMenuScreen extends StatelessWidget {
                 loading: repository.isCategoryLoading(AssetCategory.pahAbsah),
                 onTap: () => _bukaList(context, AssetCategory.pahAbsah),
               ),
-              _KategoriTile.custom(
-                icon: Icons.landscape_outlined,
-                color: const Color(0xFF0D47A1),
-                soft: const Color(0xFFDCEBFB),
-                title: 'Embung',
-                subtitle: 'Ketuk untuk lihat data',
-                onTap: () => _bukaEmbung(context),
+              _KategoriTile(
+                category: AssetCategory.embung,
+                count: repository.loadedCountOf(AssetCategory.embung),
+                loading: repository.isCategoryLoading(AssetCategory.embung),
+                onTap: () => _bukaList(context, AssetCategory.embung),
               ),
             ],
           ),
@@ -178,60 +170,34 @@ class _KategoriTile extends StatelessWidget {
     required this.count,
     required this.loading,
     required this.onTap,
-  }) : icon = null,
-       color = null,
-       soft = null,
-       title = null,
-       subtitle = null;
+  });
 
-  const _KategoriTile.custom({
-    required this.icon,
-    required this.color,
-    required this.soft,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  }) : category = null,
-       count = 0,
-       loading = false;
-
-  final AssetCategory? category;
+  final AssetCategory category;
   final int count;
   final bool loading;
   final VoidCallback onTap;
-  final IconData? icon;
-  final Color? color;
-  final Color? soft;
-  final String? title;
-  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
-    final resolvedIcon = icon ?? category!.icon;
-    final resolvedColor = color ?? category!.color;
-    final resolvedSoft = soft ?? category!.softColor;
-    final resolvedTitle = title ?? category!.label;
-    final resolvedSubtitle =
-        subtitle ??
-        (loading
-            ? 'Memuat...'
-            : '${NumberFormatters.formatInt(count)} data');
+    final subtitle = loading
+        ? 'Memuat...'
+        : '${NumberFormatters.formatInt(count)} data';
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       leading: Container(
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: resolvedSoft,
+          color: category.softColor,
           borderRadius: BorderRadius.circular(13),
         ),
-        child: Icon(resolvedIcon, color: resolvedColor, size: 22),
+        child: Icon(category.icon, color: category.color, size: 22),
       ),
       title: Text(
-        resolvedTitle,
+        category.label,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
       ),
-      subtitle: Text(resolvedSubtitle, style: const TextStyle(fontSize: 12)),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
       trailing: const Icon(
         Icons.chevron_right_rounded,
         color: Color(0xFF7B93A0),
