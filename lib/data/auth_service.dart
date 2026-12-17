@@ -6,19 +6,22 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/water_asset.dart';
+
 /// Peran pengguna yang ditentukan dari `role_names` pada `GET /api/user`.
-enum UserRole { admin, operator, pengawas }
+enum UserRole { admin, operator, pengawas, verifikator }
 
 extension UserRoleInfo on UserRole {
   String get label => switch (this) {
     UserRole.admin => 'Admin',
     UserRole.operator => 'Operator',
     UserRole.pengawas => 'Pengawas',
+    UserRole.verifikator => 'Verifikator',
   };
 }
 
 /// Mode pratinjau peran pada UI untuk menguji tampilan Guest, Operator, Admin, dan Pengawas.
-enum AuthPreviewRole { guest, operator, admin, pengawas }
+enum AuthPreviewRole { guest, operator, admin, pengawas, verifikator }
 
 extension AuthPreviewRoleInfo on AuthPreviewRole {
   String get label => switch (this) {
@@ -26,6 +29,7 @@ extension AuthPreviewRoleInfo on AuthPreviewRole {
     AuthPreviewRole.operator => 'Operator',
     AuthPreviewRole.admin => 'Admin',
     AuthPreviewRole.pengawas => 'Pengawas',
+    AuthPreviewRole.verifikator => 'Verifikator',
   };
 
   String get description => switch (this) {
@@ -33,6 +37,8 @@ extension AuthPreviewRoleInfo on AuthPreviewRole {
     AuthPreviewRole.operator => 'Petugas Balai • Akses penuh input & peta',
     AuthPreviewRole.admin => 'Administrator Pusat • Seluruh balai & data',
     AuthPreviewRole.pengawas => 'Pengawas Lapangan • Monitoring & verifikasi',
+    AuthPreviewRole.verifikator =>
+      'Verifikator • Verifikasi data & persetujuan hapus',
   };
 }
 
@@ -51,6 +57,10 @@ class AuthService extends ChangeNotifier {
   String? _email;
   int? _balaiId;
   String? _balaiNama;
+
+  /// Semua balai wilayah kerja akun (role_has_balai via `balais` di
+  /// `GET /api/user`). Akun verifikator per wilayah memegang banyak balai.
+  List<String> _balais = const [];
   List<String> _roleNames = const [];
   Set<String> _abilities = const {};
   AuthPreviewRole? _previewRole;
@@ -63,7 +73,8 @@ class AuthService extends ChangeNotifier {
     AuthPreviewRole.guest => false,
     AuthPreviewRole.operator ||
     AuthPreviewRole.admin ||
-    AuthPreviewRole.pengawas => true,
+    AuthPreviewRole.pengawas ||
+    AuthPreviewRole.verifikator => true,
     null => _token != null,
   };
 
@@ -82,15 +93,102 @@ class AuthService extends ChangeNotifier {
     AuthPreviewRole.operator => UserRole.operator,
     AuthPreviewRole.admin => UserRole.admin,
     AuthPreviewRole.pengawas => UserRole.pengawas,
+    AuthPreviewRole.verifikator => UserRole.verifikator,
     AuthPreviewRole.guest || null => _role,
   };
 
   bool get isAdmin => role == UserRole.admin;
   bool get isOperator => role == UserRole.operator;
   bool get isPengawas => role == UserRole.pengawas;
+  bool get isVerifikator => role == UserRole.verifikator;
 
-  String get currentStateLabel =>
-      isLoggedIn ? role.label : 'Guest';
+  bool _hasRoleName(Set<String> names) =>
+      _roleNames.any((r) => names.contains(r.trim().toLowerCase()));
+
+  /// Superadmin (sama dengan `isSuperadminUser` website).
+  bool get isSuperadmin =>
+      _previewRole == null && _hasRoleName(const {'superadmin', 'super admin'});
+
+  /// Peran yang oleh backend diperlakukan setara superadmin untuk verifikasi
+  /// (RestrictsVerificationStatusToSuperadmin: superadmin / admin).
+  bool get _isGlobalVerifier =>
+      _previewRole == null &&
+      _hasRoleName(const {'superadmin', 'super admin', 'admin'});
+
+  /// Boleh mengubah status verifikasi (canUpdateVerificationStatus website):
+  /// superadmin, role VERIFIKATOR, atau punya ability `verify.*`.
+  bool get canVerify {
+    if (_previewRole != null) {
+      return _previewRole == AuthPreviewRole.verifikator;
+    }
+    if (_token == null) return false;
+    return _isGlobalVerifier ||
+        _hasRoleName(const {'verifikator'}) ||
+        _abilities.any((a) => a.startsWith('verify.'));
+  }
+
+  /// Ability `verify.{x}` per kategori (sesuai middleware route backend).
+  static String verifyAbility(AssetCategory c) => switch (c) {
+    AssetCategory.sumur => 'verify.sumur',
+    AssetCategory.mataAir => 'verify.mataAir',
+    AssetCategory.intakeSungai => 'verify.sungai',
+    AssetCategory.pahAbsah => 'verify.pah',
+    AssetCategory.embung => 'verify.embung',
+  };
+
+  /// Nama model API (`/api/{model}`) per kategori.
+  static String apiModel(AssetCategory c) => switch (c) {
+    AssetCategory.sumur => 'sumur',
+    AssetCategory.mataAir => 'mataAir',
+    AssetCategory.intakeSungai => 'sungai',
+    AssetCategory.pahAbsah => 'penampunganAirHujan',
+    AssetCategory.embung => 'embung',
+  };
+
+  /// Boleh memverifikasi kategori ini (status + percakapan).
+  bool canVerifyCategory(AssetCategory c) {
+    if (!canVerify) return false;
+    if (_previewRole != null || _isGlobalVerifier) return true;
+    return can(verifyAbility(c)) || can('${apiModel(c)}.update');
+  }
+
+  /// Boleh menyetujui/menolak pengajuan hapus kategori ini.
+  bool canApproveDelete(AssetCategory c) {
+    if (_previewRole != null) {
+      return _previewRole == AuthPreviewRole.verifikator;
+    }
+    if (_token == null) return false;
+    return _isGlobalVerifier || can('${apiModel(c)}.approveDelete');
+  }
+
+  bool get canApproveAnyDelete => AssetCategory.values.any(canApproveDelete);
+
+  /// Ditempelkan ke pesan "tidak punya izin": hak akses diatur admin di
+  /// website SIATAB (role, permission, balai), bukan dari aplikasi.
+  static const contactAdminHint =
+      'Hubungi admin SIATAB untuk menambah hak akses (diatur lewat website).';
+
+  /// Kategori yang boleh diverifikasi akun ini (untuk ringkasan hak akses).
+  List<AssetCategory> get verifiableCategories => [
+    for (final c in AssetCategory.values)
+      if (canVerifyCategory(c)) c,
+  ];
+
+  /// Kategori yang pengajuan hapusnya boleh disetujui/ditolak akun ini.
+  List<AssetCategory> get deleteApprovalCategories => [
+    for (final c in AssetCategory.values)
+      if (canApproveDelete(c)) c,
+  ];
+
+  /// Ringkasan cakupan wilayah: "Semua balai (nasional)" atau "N balai".
+  String get wilayahLabel {
+    if (!isLoggedIn) return '-';
+    final keys = visibleBalaiKeys;
+    if (keys == null) return 'Semua balai (nasional)';
+    return '${keys.length} balai';
+  }
+
+  String get currentStateLabel => isLoggedIn ? role.label : 'Guest';
 
   String? get userName => _previewRole != null && isLoggedIn
       ? (_userName ?? 'Pratinjau ${role.label}')
@@ -102,6 +200,28 @@ class AuthService extends ChangeNotifier {
 
   int? get balaiId => _balaiId;
   String? get balaiNama => _balaiNama;
+  List<String> get balais => List.unmodifiable(_balais);
+
+  /// Role global (superadmin/admin) melihat seluruh balai, sama seperti
+  /// `roles.global` di backend.
+  bool get isGlobalRole => _isGlobalVerifier;
+
+  /// Nama balai (huruf kecil) yang boleh dilihat akun ini; `null` = semua.
+  /// Operator lama tanpa `balais` tetap memakai balai tunggalnya.
+  Set<String>? get visibleBalaiKeys {
+    if (_previewRole != null || _token == null || _isGlobalVerifier) {
+      return null;
+    }
+    final names = {
+      for (final b in _balais)
+        if (b.trim().isNotEmpty) b.trim().toLowerCase(),
+    };
+    if (names.isEmpty && isOperator && (_balaiNama ?? '').isNotEmpty) {
+      names.add(_balaiNama!.trim().toLowerCase());
+    }
+    return names.isEmpty ? null : names;
+  }
+
   List<String> get roleNames => List.unmodifiable(_roleNames);
   Set<String> get abilities => Set.unmodifiable(_abilities);
 
@@ -136,6 +256,9 @@ class AuthService extends ChangeNotifier {
       try {
         final data = jsonDecode(storedSession) as Map<String, dynamic>;
         _applySession(data);
+        // Segarkan role/izin/balai dari server di latar belakang (mis. sesi
+        // lama belum menyimpan `balais`, atau wilayah kerja berubah).
+        unawaited(refreshProfile());
       } catch (_) {
         await _clearStoredSession(prefs);
       }
@@ -204,6 +327,18 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Memperbarui profil akun yang sedang login; gagal = sesi lama tetap.
+  Future<void> refreshProfile() async {
+    final token = _token;
+    if (token == null) return;
+    final profile = await _fetchProfile(token);
+    if (profile == null || _token != token) return;
+    _applyProfile(profile);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_sessionKey, jsonEncode(_sessionJson()));
+    notifyListeners();
+  }
+
   /// Mengambil profil lengkap (role, balai, ability) setelah login.
   Future<Map<String, dynamic>?> _fetchProfile(String token) async {
     try {
@@ -236,6 +371,10 @@ class AuthService extends ChangeNotifier {
       _balaiId = null;
       _balaiNama = null;
     }
+    _balais = [
+      for (final item in (data['balais'] as List?) ?? const [])
+        if (item is Map && item['nama'] is String) item['nama'] as String,
+    ];
 
     _roleNames = ((data['role_names'] as List?) ?? [])
         .map((e) => e.toString())
@@ -253,6 +392,14 @@ class AuthService extends ChangeNotifier {
 
   UserRole _detectRole(String roles) {
     final upper = roles.toUpperCase();
+    // Superadmin bisa juga memegang role VERIFIKATOR: tetap tampil Admin
+    // (izin verifikasinya tetap terbaca lewat canVerify).
+    if (_hasRoleName(const {'superadmin', 'super admin'})) {
+      return UserRole.admin;
+    }
+    if (upper.contains('VERIFIKATOR') || upper.contains('VERIFIER')) {
+      return UserRole.verifikator;
+    }
     if (upper.contains('PENGAWAS') || upper.contains('SUPERVISOR')) {
       return UserRole.pengawas;
     }
@@ -267,6 +414,9 @@ class AuthService extends ChangeNotifier {
     _email = data['email'] as String?;
     _balaiId = (data['balai_id'] as num?)?.toInt();
     _balaiNama = data['balai_nama'] as String?;
+    _balais = ((data['balais'] as List?) ?? const [])
+        .map((e) => e.toString())
+        .toList(growable: false);
     _roleNames = ((data['role_names'] as List?) ?? [])
         .map((e) => e.toString())
         .toList(growable: false);
@@ -274,14 +424,15 @@ class AuthService extends ChangeNotifier {
         .map((e) => e.toString())
         .toSet();
 
+    // Peran dihitung ulang dari role_names supaya sesi lama ikut mengenali
+    // peran baru (mis. VERIFIKATOR); nilai tersimpan hanya cadangan.
     final roleName = data['role'] as String?;
-    _role = roleName == UserRole.operator.name
-        ? UserRole.operator
-        : roleName == UserRole.pengawas.name
-        ? UserRole.pengawas
-        : roleName == UserRole.admin.name
-        ? UserRole.admin
-        : _detectRole(_roleNames.join(' '));
+    _role = _roleNames.isNotEmpty
+        ? _detectRole(_roleNames.join(' '))
+        : UserRole.values.firstWhere(
+            (r) => r.name == roleName,
+            orElse: () => UserRole.admin,
+          );
   }
 
   Map<String, dynamic> _sessionJson() => {
@@ -290,6 +441,7 @@ class AuthService extends ChangeNotifier {
     'email': _email,
     'balai_id': _balaiId,
     'balai_nama': _balaiNama,
+    'balais': _balais,
     'role_names': _roleNames,
     'abilities': _abilities.toList(),
   };
@@ -318,6 +470,7 @@ class AuthService extends ChangeNotifier {
     _email = null;
     _balaiId = null;
     _balaiNama = null;
+    _balais = const [];
     _roleNames = const [];
     _abilities = const {};
   }

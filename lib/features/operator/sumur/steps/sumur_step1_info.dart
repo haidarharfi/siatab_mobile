@@ -1,3 +1,5 @@
+import '../../shared/op_master_picker.dart';
+import '../../../../data/master_data_repository.dart' show MasterKind;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -133,30 +135,30 @@ class SumurStep1Info extends StatelessWidget {
           icon: Icons.account_tree_outlined,
           accent: FormDesign.sumur,
           children: [
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama Balai',
-              items: form.balaiLocked ? [form.namaBalai!] : SumurCommon.balai,
+              kind: MasterKind.balai,
               value: form.namaBalai,
               required: true,
               enabled: !form.balaiLocked,
               onChanged: (v) => form.setDropdown(() => form.namaBalai = v),
             ),
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama WS',
-              items: SumurCommon.ws,
+              kind: MasterKind.wilayahSungai,
               value: form.namaWs,
               required: true,
               onChanged: (v) => form.setDropdown(() => form.namaWs = v),
             ),
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama CAT',
-              items: const ['CAT EROMOKO', 'CAT METRO-KOTABUMI', 'CAT LAINNYA'],
+              kind: MasterKind.cat,
               value: form.namaCat,
               onChanged: (v) => form.setDropdown(() => form.namaCat = v),
             ),
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama DAS',
-              items: SumurCommon.das,
+              kind: MasterKind.das,
               value: form.namaDas,
               onChanged: (v) => form.setDropdown(() => form.namaDas = v),
             ),

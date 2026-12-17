@@ -73,6 +73,7 @@ class PahStep4Kondisi extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         OpKondisiPicker(
+          allowTidakAda: PahFormProvider.kondisiTidakAda.contains(title),
           value: form.kondisi[title],
           onChanged: (v) => form.setDropdown(() => form.kondisi[title] = v),
         ),

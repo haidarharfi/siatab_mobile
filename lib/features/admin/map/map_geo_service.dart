@@ -169,7 +169,10 @@ class MapGeoService {
     return buildSimulatedRoute(origin, destination);
   }
 
-  static RouteResult buildSimulatedRoute(LatLng origin, WaterAsset destination) {
+  static RouteResult buildSimulatedRoute(
+    LatLng origin,
+    WaterAsset destination,
+  ) {
     final destPoint = LatLng(destination.lat, destination.lng);
     final straightMeters = _distance.as(LengthUnit.Meter, origin, destPoint);
     final roadMeters = math.max(120.0, straightMeters * 1.18);

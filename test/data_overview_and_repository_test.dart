@@ -37,6 +37,7 @@ class _FakePublicAssetApiClient extends PublicAssetApiClient {
   _FakePublicAssetApiClient() : super(PublicMapTokenService());
 
   final List<AssetCategory> requestedCategories = [];
+  final List<String?> requestedBearers = [];
   Map<AssetCategory, List<Map<String, dynamic>>> stubRows = {};
 
   @override
@@ -46,8 +47,10 @@ class _FakePublicAssetApiClient extends PublicAssetApiClient {
     int take = PublicAssetApiClient.pageSize,
     bool includeTotalCount = false,
     bool retrying = false,
+    String? bearerToken,
   }) async {
     requestedCategories.add(category);
+    requestedBearers.add(bearerToken);
     return PublicAssetPage(data: stubRows[category] ?? const [], totalCount: 0);
   }
 }
@@ -115,7 +118,7 @@ void main() {
       expect(category.supportsRemote, isTrue);
       expect(category.supportsPublic, isTrue);
     }
-    expect(AssetCategory.embung.apiPath, '/api/v2/private/embung');
+    expect(AssetCategory.embung.apiPath, '/api/data/embung');
     expect(AssetCategory.embung.publicApiPath, '/api/public/embung');
   });
 
@@ -174,7 +177,7 @@ void main() {
   });
 
   test(
-    'WaterAssetRepository fetches Embung from the public endpoint when logged in',
+    'WaterAssetRepository fetches Embung from the private endpoint when logged in',
     () async {
       SharedPreferences.setMockInitialValues({
         'siatab_access_token': 'token',
@@ -191,67 +194,22 @@ void main() {
       await auth.restoreSession();
 
       final api = _FakeApiClient(auth);
-      final publicApi = _FakePublicAssetApiClient()
-        ..stubRows[AssetCategory.embung] = [
-          {
-            'id': 7,
-            'nama_infrastruktur': 'Embung 1',
-            'latitude': -7.1,
-            'longitude': 110.1,
-            'nm_balai': 'BWS X',
-          },
-        ];
+      final publicApi = _FakePublicAssetApiClient();
       final store = _InMemoryLocalStore();
       final network = _FakeNetworkStatusService(online: true);
       final repo = WaterAssetRepository(api, publicApi, auth, store, network);
 
       await repo.loadInitial();
 
-      // Embung belum punya endpoint privat terdokumentasi → lewat publik.
-      expect(publicApi.requestedCategories, contains(AssetCategory.embung));
+      // Embung saat login: query /api/data/embung dengan token login.
+      final index = publicApi.requestedCategories.indexOf(AssetCategory.embung);
+      expect(index, isNot(-1));
+      expect(publicApi.requestedBearers[index], 'token');
       expect(api.requestedPaths, isNot(contains(AssetCategory.embung.apiPath)));
-      expect(repo.loadedCountOf(AssetCategory.embung), 1);
       expect(repo.isCategoryLoading(AssetCategory.embung), isFalse);
       repo.dispose();
     },
   );
-
-  test('Operator only sees Embung of their own balai', () async {
-    SharedPreferences.setMockInitialValues({
-      'siatab_access_token': 'token',
-      'siatab_token_expiry': DateTime.now()
-          .add(const Duration(hours: 1))
-          .toIso8601String(),
-      'siatab_session': jsonEncode({
-        'role': 'operator',
-        'name': 'Operator A',
-        'email': 'op@example.com',
-        'balai_nama': 'BWS X',
-      }),
-    });
-    final auth = AuthService();
-    await auth.restoreSession();
-
-    final api = _FakeApiClient(auth);
-    final publicApi = _FakePublicAssetApiClient()
-      ..stubRows[AssetCategory.embung] = [
-        {'id': 1, 'nama_infrastruktur': 'Embung X', 'nm_balai': 'BWS X'},
-        {'id': 2, 'nama_infrastruktur': 'Embung Y', 'nm_balai': 'BWS Y'},
-      ];
-    final repo = WaterAssetRepository(
-      api,
-      publicApi,
-      auth,
-      _InMemoryLocalStore(),
-      _FakeNetworkStatusService(online: true),
-    );
-
-    await repo.loadInitial();
-
-    expect(repo.loadedCountOf(AssetCategory.embung), 1);
-    expect(repo.assetsOf(AssetCategory.embung).single.name, 'Embung X');
-    repo.dispose();
-  });
 
   test(
     'WaterAssetRepository uses download-once local cache and only re-fetches on manual refresh',

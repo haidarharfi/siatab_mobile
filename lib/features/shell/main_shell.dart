@@ -102,6 +102,11 @@ class _MainShellState extends State<MainShell>
         Icons.shield_outlined,
         Icons.shield_rounded,
       ),
+      UserRole.verifikator => (
+        'Verifikator',
+        Icons.fact_check_outlined,
+        Icons.fact_check_rounded,
+      ),
     };
   }
 

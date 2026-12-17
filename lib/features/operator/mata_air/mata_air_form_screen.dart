@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/widgets/app_success_overlay.dart';
+import '../../../data/master_data_repository.dart';
+import '../../../data/region_repository.dart';
+import '../shared/submit_flow.dart';
 import '../../../data/auth_service.dart';
 import '../shared/form_design.dart';
 import '../shared/operator_form_scaffold.dart';
@@ -79,17 +81,15 @@ class _MataAirFormScreenState extends State<MataAirFormScreen>
 
   Future<void> _simpan() async {
     if (!_validasiSemua()) return;
-    final docs = context.read<MataAirFormProvider>().dokumenTotal;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Draft Mata Air tersimpan di HP ($docs berkas, belum kirim ke server).',
-        ),
-      ),
+    final form = context.read<MataAirFormProvider>();
+    final master = context.read<MasterDataRepository>();
+    final regions = context.read<RegionRepository>();
+    await kirimKeServer(
+      context,
+      label: 'Mata Air',
+      model: 'mataAir',
+      buildPayload: () => form.toSubmitPayload(master, regions),
     );
-    await showSuccessOverlay(context, message: 'Draft Mata Air tersimpan');
-    if (!mounted) return;
-    Navigator.of(context).maybePop();
   }
 
   Future<void> _batal() async {

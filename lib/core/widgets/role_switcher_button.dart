@@ -17,6 +17,7 @@ class RoleSwitcherButton extends StatelessWidget {
       UserRole.operator => Icons.verified_user_rounded,
       UserRole.admin => Icons.admin_panel_settings_rounded,
       UserRole.pengawas => Icons.shield_rounded,
+      UserRole.verifikator => Icons.fact_check_rounded,
     };
   }
 
@@ -26,6 +27,7 @@ class RoleSwitcherButton extends StatelessWidget {
       UserRole.operator => AppColors.accentBlue,
       UserRole.admin => AppColors.primary,
       UserRole.pengawas => AppColors.accent,
+      UserRole.verifikator => AppColors.aktif,
     };
   }
 
@@ -132,6 +134,7 @@ class RoleSwitcherButton extends StatelessWidget {
       UserRole.operator => option == AuthPreviewRole.operator,
       UserRole.admin => option == AuthPreviewRole.admin,
       UserRole.pengawas => option == AuthPreviewRole.pengawas,
+      UserRole.verifikator => option == AuthPreviewRole.verifikator,
     };
   }
 
@@ -144,9 +147,7 @@ class RoleSwitcherButton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 12),
       child: Material(
-        color: auth.isPreviewing
-            ? AppColors.accentBlueSoft
-            : AppColors.card,
+        color: auth.isPreviewing ? AppColors.accentBlueSoft : AppColors.card,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
@@ -212,6 +213,7 @@ class _RoleOptionTile extends StatelessWidget {
     AuthPreviewRole.operator => Icons.verified_user_rounded,
     AuthPreviewRole.admin => Icons.admin_panel_settings_rounded,
     AuthPreviewRole.pengawas => Icons.shield_rounded,
+    AuthPreviewRole.verifikator => Icons.fact_check_rounded,
   };
 
   Color get _color => switch (option) {
@@ -219,6 +221,7 @@ class _RoleOptionTile extends StatelessWidget {
     AuthPreviewRole.operator => AppColors.accentBlue,
     AuthPreviewRole.admin => AppColors.primary,
     AuthPreviewRole.pengawas => AppColors.accent,
+    AuthPreviewRole.verifikator => AppColors.aktif,
   };
 
   @override

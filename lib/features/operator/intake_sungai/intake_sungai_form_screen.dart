@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/widgets/app_success_overlay.dart';
+import '../../../data/master_data_repository.dart';
+import '../../../data/region_repository.dart';
+import '../shared/submit_flow.dart';
 import '../../../data/auth_service.dart';
 import '../shared/form_design.dart';
 import '../shared/operator_form_scaffold.dart';
@@ -63,7 +65,7 @@ class _IntakeSungaiFormScreenState extends State<IntakeSungaiFormScreen>
     _tabController.animateTo(_tabController.index + 1);
   }
 
-  Future<void> _simpan() async {
+  bool _validasiSemua() {
     var valid = true;
     for (final key in _formKeys) {
       if (!(key.currentState?.validate() ?? false)) valid = false;
@@ -76,17 +78,21 @@ class _IntakeSungaiFormScreenState extends State<IntakeSungaiFormScreen>
           ),
         ),
       );
-      return;
     }
-    final docs = context.read<IntakeFormProvider>().dokumenTotal;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Draft tersimpan di HP ($docs berkas, belum kirim ke server).',
-        ),
-      ),
+    return valid;
+  }
+
+  Future<void> _simpan() async {
+    if (!_validasiSemua()) return;
+    final form = context.read<IntakeFormProvider>();
+    final master = context.read<MasterDataRepository>();
+    final regions = context.read<RegionRepository>();
+    await kirimKeServer(
+      context,
+      label: 'Intake Sungai',
+      model: 'sungai',
+      buildPayload: () => form.toSubmitPayload(master, regions),
     );
-    await showSuccessOverlay(context, message: 'Draft Intake Sungai tersimpan');
   }
 
   Future<void> _batal() async {

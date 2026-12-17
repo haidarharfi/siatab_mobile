@@ -6,8 +6,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_lottie_loading.dart';
 import '../../../core/widgets/verify_cards.dart';
+import '../../../data/auth_service.dart';
 import '../../../data/water_asset_repository.dart';
 import '../../../models/water_asset.dart';
+import '../../verifikator/verification_detail_screen.dart';
 import '../embung/embung_form_screen.dart';
 import '../intake_sungai/intake_sungai_form_screen.dart';
 import '../mata_air/mata_air_form_screen.dart';
@@ -16,18 +18,10 @@ import '../sumur/sumur_form_screen.dart';
 
 /// Halaman list data per kategori (ala web SIATAB):
 /// metrik verifikasi + search + filter + kartu item + FAB tambah draft.
-///
-/// [category] null tidak lagi dipakai: embung kini punya kategori sendiri dan
-/// datanya dibaca dari endpoint publik `/api/public/embung`.
 class OperatorListScreen extends StatefulWidget {
   const OperatorListScreen({super.key, required this.category});
 
-  const OperatorListScreen.embung({super.key})
-    : category = AssetCategory.embung;
-
-  final AssetCategory? category;
-
-  bool get isEmbung => category == AssetCategory.embung;
+  final AssetCategory category;
 
   @override
   State<OperatorListScreen> createState() => _OperatorListScreenState();
@@ -38,6 +32,9 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
   VerifyKind? _filter;
 
   void _openDetail(WaterAsset asset) {
+    final canVerify = context.read<AuthService>().canVerifyCategory(
+      asset.category,
+    );
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
@@ -46,19 +43,21 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => AssetDetailSheet(asset: asset),
+      builder: (_) => AssetDetailSheet(
+        asset: asset,
+        onVerify: canVerify
+            ? () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => VerificationDetailScreen(asset: asset),
+                ),
+              )
+            : null,
+      ),
     );
   }
 
   void _tambah() {
-    final category = widget.category;
-    if (category == null) {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const EmbungFormScreen()));
-      return;
-    }
-    switch (category) {
+    switch (widget.category) {
       case AssetCategory.intakeSungai:
         Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const IntakeSungaiFormScreen()),
@@ -97,9 +96,9 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
   Widget build(BuildContext context) {
     final repository = context.watch<WaterAssetRepository>();
     final category = widget.category;
-    final assets = category == null
-        ? const <WaterAsset>[]
-        : repository.allAssets.where((a) => a.category == category).toList();
+    final assets = repository.allAssets
+        .where((a) => a.category == category)
+        .toList();
     final filtered = assets.where(_matches).toList();
 
     final total = assets.length;
@@ -111,12 +110,8 @@ class _OperatorListScreenState extends State<OperatorListScreen> {
         .length;
     final unverified = total - verified - reverify;
 
-    // Embung kini punya kategori sendiri (data dari endpoint publik).
-    final title = category?.label ?? 'Embung';
-    final loading =
-        category != null &&
-        repository.isCategoryLoading(category) &&
-        assets.isEmpty;
+    final title = category.label;
+    final loading = repository.isCategoryLoading(category) && assets.isEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),

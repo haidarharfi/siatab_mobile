@@ -193,7 +193,7 @@ class OperatorFormScaffold extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  child: Text(isLast ? 'Simpan' : 'Lanjut'),
+                  child: Text(isLast ? 'Kirim' : 'Lanjut'),
                 ),
               ),
             ],

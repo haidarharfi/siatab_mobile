@@ -453,8 +453,14 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     final dLat = (b.north - b.south).abs() * factor;
     final dLng = (b.east - b.west).abs() * factor;
     return LatLngBounds(
-      LatLng((b.south - dLat).clamp(-89.9, 89.9), (b.west - dLng).clamp(-180.0, 180.0)),
-      LatLng((b.north + dLat).clamp(-89.9, 89.9), (b.east + dLng).clamp(-180.0, 180.0)),
+      LatLng(
+        (b.south - dLat).clamp(-89.9, 89.9),
+        (b.west - dLng).clamp(-180.0, 180.0),
+      ),
+      LatLng(
+        (b.north + dLat).clamp(-89.9, 89.9),
+        (b.east + dLng).clamp(-180.0, 180.0),
+      ),
     );
   }
 
@@ -721,9 +727,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   }
 
   void _openGemsStatusSummary() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const GemsStatusSummaryScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const GemsStatusSummaryScreen()));
   }
 
   void _showGemsDetail(GemsWell well) {
@@ -1434,9 +1440,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     final pendingZoomLayer = _pendingZoomLayer;
 
     final nearbyCenter = _nearbyCenterPoint;
-    final nearbyIds = {
-      for (final match in _nearbyMatches) match.asset.id,
-    };
+    final nearbyIds = {for (final match in _nearbyMatches) match.asset.id};
     final routeDest = _routeDestination;
 
     final displayedMap = <String, WaterAsset>{
@@ -1522,7 +1526,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                     initialZoom: _initialZoom,
                     minZoom: _minZoom,
                     maxZoom: _maxZoom,
-                    onMapReady: () => _updateViewportBoundsIfNeeded(force: true),
+                    onMapReady: () =>
+                        _updateViewportBoundsIfNeeded(force: true),
                     onMapEvent: _onMapEvent,
                     onTap: (tapPosition, point) {
                       if (_measuring) {
@@ -1682,8 +1687,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                                             _focusedNearbyAsset?.id ==
                                                 asset.id ||
                                             routeDest?.id == asset.id,
-                                        isNearbyHighlighted:
-                                            nearbyIds.contains(asset.id),
+                                        isNearbyHighlighted: nearbyIds.contains(
+                                          asset.id,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -2248,9 +2254,7 @@ class _BaseMapOptionCard extends StatelessWidget {
                   child: Icon(
                     style.icon,
                     size: 21,
-                    color: selected
-                        ? AppColors.accentBlue
-                        : AppColors.primary,
+                    color: selected ? AppColors.accentBlue : AppColors.primary,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -2281,9 +2285,7 @@ class _BaseMapOptionCard extends StatelessWidget {
                   selected
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color: selected
-                      ? AppColors.accentBlue
-                      : AppColors.cardBorder,
+                  color: selected ? AppColors.accentBlue : AppColors.cardBorder,
                   size: 20,
                 ),
               ],
@@ -3367,10 +3369,7 @@ class _ZoomHintBanner extends StatelessWidget {
 }
 
 class _BoundaryErrorBanner extends StatelessWidget {
-  const _BoundaryErrorBanner({
-    required this.message,
-    required this.onDismiss,
-  });
+  const _BoundaryErrorBanner({required this.message, required this.onDismiss});
 
   final String message;
   final VoidCallback onDismiss;

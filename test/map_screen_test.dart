@@ -44,6 +44,7 @@ class _FakePublicAssetApiClient extends PublicAssetApiClient {
     int take = PublicAssetApiClient.pageSize,
     bool includeTotalCount = false,
     bool retrying = false,
+    String? bearerToken,
   }) async => const PublicAssetPage(data: [], totalCount: 0);
 }
 
@@ -107,7 +108,9 @@ class _FakeGemsApiClient extends GemsApiClient {
   _FakeGemsApiClient() : super(PublicMapTokenService());
 }
 
-Future<(WaterAssetRepository, AuthService, ShellController, _FakeMapThemeApiClient)>
+Future<
+  (WaterAssetRepository, AuthService, ShellController, _FakeMapThemeApiClient)
+>
 _createMapDeps() async {
   SharedPreferences.setMockInitialValues({
     'siatab_access_token': 'token',
@@ -216,7 +219,12 @@ void main() {
       final (repo, auth, shell, mapTheme) = await _createMapDeps();
 
       await tester.pumpWidget(
-        _wrapMap(repo: repo, auth: auth, shell: shell, mapThemeClient: mapTheme),
+        _wrapMap(
+          repo: repo,
+          auth: auth,
+          shell: shell,
+          mapThemeClient: mapTheme,
+        ),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
@@ -290,7 +298,12 @@ void main() {
       mapTheme.completers[ThematicLayer.ws.apiPath] = wsCompleter;
 
       await tester.pumpWidget(
-        _wrapMap(repo: repo, auth: auth, shell: shell, mapThemeClient: mapTheme),
+        _wrapMap(
+          repo: repo,
+          auth: auth,
+          shell: shell,
+          mapThemeClient: mapTheme,
+        ),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
@@ -381,7 +394,9 @@ void main() {
 
       // Complete newest WS request -> wait for compute isolate and verify loading disappears.
       wsCompleter2.complete({'type': 'FeatureCollection', 'features': []});
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
       await tester.pump();
       expect(find.text('Memuat layer...'), findsNothing);
 

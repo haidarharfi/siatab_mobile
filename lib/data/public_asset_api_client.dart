@@ -119,24 +119,38 @@ class PublicAssetApiClient {
     int take = pageSize,
     bool includeTotalCount = false,
     bool retrying = false,
+    String? bearerToken,
   }) async {
-    final token = await _tokenService.getToken();
-    if (token == null) {
+    // Mode login: query yang sama dikirim ke `/api/data/{tabel}` (dipakai
+    // halaman admin website) dengan token login, tanpa filter peta publik.
+    final private = bearerToken != null;
+    final String? token = private ? null : await _tokenService.getToken();
+    if (!private && token == null) {
       throw PublicAssetException('Tidak dapat mengambil token akses publik.');
     }
 
-    final uri = Uri.parse('${AuthService.baseUrl}${category.publicApiPath}');
-    final request = http.Request('GET', uri)
-      ..headers['X-Public-Token'] = token
+    final uri = Uri.parse(
+      private
+          ? '${AuthService.baseUrl}/api/data/${_categoryQuery(category).table}'
+          : '${AuthService.baseUrl}${category.publicApiPath}',
+    );
+    final request = http.Request(private ? 'POST' : 'GET', uri)
       ..headers['Content-Type'] = 'application/json'
+      ..headers['Accept'] = 'application/json'
       ..body = jsonEncode(
         _queryBody(
           category,
           skip: skip,
           take: take,
           includeTotalCount: includeTotalCount,
+          private: private,
         ),
       );
+    if (private) {
+      request.headers['Authorization'] = 'Bearer $bearerToken';
+    } else {
+      request.headers['X-Public-Token'] = token!;
+    }
 
     final http.Response response;
     final client = http.Client();
@@ -157,6 +171,9 @@ class PublicAssetApiClient {
       client.close();
     }
 
+    if (response.statusCode == 401 && private) {
+      throw PublicAssetException('Sesi berakhir, silakan login kembali.');
+    }
     if (response.statusCode == 401 && !retrying) {
       _tokenService.invalidate();
       return fetchPage(
@@ -209,8 +226,10 @@ class PublicAssetApiClient {
     required int skip,
     required int take,
     required bool includeTotalCount,
+    bool private = false,
   }) {
     final config = _categoryQuery(category);
+    final where = private ? config.privateWhere : config.where;
     return {
       'data': {
         'take': take,
@@ -221,7 +240,7 @@ class PublicAssetApiClient {
         'join': config.regionJoins
             ? _joins(config.table)
             : [_balaiLeftJoin(config.table)],
-        if (config.where.isNotEmpty) 'where': config.where,
+        if (where.isNotEmpty) 'where': where,
       },
     };
   }
@@ -416,6 +435,10 @@ class PublicAssetApiClient {
           ['embung.status_bangunan', '<>', 'Tahap Rencana'],
           ['embung.status_bangunan', '<>', 'Potensi'],
         ],
+        // Mode login: semua embung seperti halaman admin website.
+        privateWhere: [
+          ['embung.deleted_at', 'isnull', null],
+        ],
       ),
     };
   }
@@ -427,6 +450,7 @@ class _CategoryQuery {
     required this.select,
     this.regionJoins = true,
     this.where = const [],
+    this.privateWhere = const [],
   });
 
   final String table;
@@ -437,4 +461,7 @@ class _CategoryQuery {
 
   /// Filter tambahan (format DevExtreme), mis. untuk embung.
   final List<List<Object?>> where;
+
+  /// Filter untuk mode login (`/api/data/{tabel}`).
+  final List<List<Object?>> privateWhere;
 }

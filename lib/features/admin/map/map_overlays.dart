@@ -45,11 +45,7 @@ class FindNearbyFloatingPill extends StatelessWidget {
                   ),
                 )
               else
-                const Icon(
-                  Icons.radar_rounded,
-                  size: 17,
-                  color: Colors.white,
-                ),
+                const Icon(Icons.radar_rounded, size: 17, color: Colors.white),
               const SizedBox(width: 7),
               const Text(
                 'Cari Terdekat',
@@ -500,7 +496,9 @@ class TurnByTurnBanner extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _BannerActionButton(
-                  icon: isLast ? Icons.check_rounded : Icons.chevron_right_rounded,
+                  icon: isLast
+                      ? Icons.check_rounded
+                      : Icons.chevron_right_rounded,
                   label: isLast ? 'Selesai' : 'Berikutnya',
                   highlighted: true,
                   onTap: isLast ? onStop : onNext,

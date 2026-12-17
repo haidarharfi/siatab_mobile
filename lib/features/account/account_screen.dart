@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../data/auth_service.dart';
+import '../../models/water_asset.dart';
 import '../auth/login_screen.dart';
 
 /// Tab Akun — profil pengguna yang sedang masuk + tombol keluar.
@@ -137,11 +138,49 @@ class AccountScreen extends StatelessWidget {
                     value: roleLabel,
                   ),
                   const Divider(height: 1),
-                  _InfoRow(
-                    icon: Icons.water_drop_outlined,
-                    label: 'Balai',
-                    value: auth.balaiNama ?? '-',
-                  ),
+                  if (auth.balais.length > 1)
+                    ExpansionTile(
+                      leading: const Icon(
+                        Icons.water_drop_outlined,
+                        size: 20,
+                        color: Color(0xFF7B93A0),
+                      ),
+                      title: const Text(
+                        'Balai Wilayah Kerja',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF7B93A0),
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${auth.balais.length} balai',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF10262E),
+                        ),
+                      ),
+                      shape: const Border(),
+                      children: [
+                        for (final b in auth.balais)
+                          ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.only(
+                              left: 72,
+                              right: 16,
+                            ),
+                            title: Text(b),
+                          ),
+                      ],
+                    )
+                  else
+                    _InfoRow(
+                      icon: Icons.water_drop_outlined,
+                      label: 'Balai',
+                      value:
+                          auth.balaiNama ??
+                          (auth.balais.isNotEmpty ? auth.balais.first : '-'),
+                    ),
                   const Divider(height: 1),
                   _InfoRow(
                     icon: Icons.email_outlined,
@@ -152,6 +191,8 @@ class AccountScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 16),
+          _AccessCard(auth: auth),
           const SizedBox(height: 24),
           if (auth.token != null)
             OutlinedButton.icon(
@@ -296,6 +337,115 @@ class _GuestAccount extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Ringkasan hak akses akun (hanya-lihat). Role, permission dan balai diatur
+/// admin di website SIATAB; aplikasi cukup membaca dan mengikutinya.
+class _AccessCard extends StatelessWidget {
+  const _AccessCard({required this.auth});
+
+  final AuthService auth;
+
+  static String _categories(List<AssetCategory> list) => list.isEmpty
+      ? 'Tidak ada'
+      : list.length == AssetCategory.values.length
+      ? 'Semua kategori'
+      : list.map((c) => c.label).join(', ');
+
+  @override
+  Widget build(BuildContext context) {
+    final roles = auth.isPreviewing ? <String>[] : auth.roleNames;
+    final verify = auth.verifiableCategories;
+    final delete = auth.deleteApprovalCategories;
+    return Container(
+      key: const ValueKey('access-card'),
+      decoration: AppDecorations.card(),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Text(
+                'HAK AKSES',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+            if (roles.isNotEmpty)
+              ExpansionTile(
+                initiallyExpanded: roles.length <= 3,
+                leading: const Icon(
+                  Icons.admin_panel_settings_outlined,
+                  size: 20,
+                  color: Color(0xFF7B93A0),
+                ),
+                title: const Text(
+                  'Role di SIATAB',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF7B93A0)),
+                ),
+                subtitle: Text(
+                  '${roles.length} role',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF10262E),
+                  ),
+                ),
+                shape: const Border(),
+                childrenPadding: const EdgeInsets.fromLTRB(72, 0, 16, 12),
+                expandedAlignment: Alignment.centerLeft,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final r in roles)
+                        _RoleChip(label: r, color: AppColors.primary),
+                    ],
+                  ),
+                ],
+              ),
+            const Divider(height: 1),
+            _InfoRow(
+              icon: Icons.map_outlined,
+              label: 'Cakupan Wilayah Data',
+              value: auth.wilayahLabel,
+            ),
+            const Divider(height: 1),
+            _InfoRow(
+              icon: Icons.fact_check_outlined,
+              label: 'Verifikasi Data',
+              value: _categories(verify),
+            ),
+            const Divider(height: 1),
+            _InfoRow(
+              icon: Icons.delete_sweep_outlined,
+              label: 'Setujui Pengajuan Hapus',
+              value: _categories(delete),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
+              child: Text(
+                'Hak akses diatur admin melalui website SIATAB. '
+                'Perubahan akan terbaca otomatis saat aplikasi dibuka kembali.',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.4,
+                  color: Color(0xFF7B93A0),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

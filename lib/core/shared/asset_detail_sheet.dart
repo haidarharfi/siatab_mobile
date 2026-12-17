@@ -17,12 +17,16 @@ class AssetDetailSheet extends StatefulWidget {
     required this.asset,
     this.distanceMeters,
     this.onNavigate,
+    this.onVerify,
     this.expandedInitially = true,
   });
 
   final WaterAsset asset;
   final double? distanceMeters;
   final VoidCallback? onNavigate;
+
+  /// Bila diisi (akun verifikator), tampil tombol "Verifikasi Data".
+  final VoidCallback? onVerify;
   final bool expandedInitially;
 
   @override
@@ -255,6 +259,29 @@ class _AssetDetailSheetState extends State<AssetDetailSheet> {
                 ],
               ],
             ),
+            if (widget.onVerify != null) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  widget.onVerify!();
+                },
+                icon: const Icon(Icons.fact_check_rounded, size: 18),
+                label: const Text('Verifikasi Data'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.aktif,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
             if (widget.onNavigate != null) ...[
               const SizedBox(height: 16),
               Row(

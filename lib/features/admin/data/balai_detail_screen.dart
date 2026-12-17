@@ -509,7 +509,10 @@ class _CategoryDetailCard extends StatelessWidget {
           if (assets.isEmpty)
             Text(
               'Belum ada data ${category.label.toLowerCase()} pada balai ini.',
-              style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textMuted,
+              ),
             )
           else ...[
             GridView.builder(
@@ -1014,10 +1017,7 @@ class _AssetTile extends StatelessWidget {
     final group = BalaiSummary.classifyOperational(asset.statusOperasi);
     final (color, soft) = switch (group) {
       OperationalGroup.aktif => (AppColors.aktif, AppColors.aktifSoft),
-      OperationalGroup.belumAktif => (
-        AppColors.warning,
-        AppColors.warningSoft,
-      ),
+      OperationalGroup.belumAktif => (AppColors.warning, AppColors.warningSoft),
     };
 
     return Container(

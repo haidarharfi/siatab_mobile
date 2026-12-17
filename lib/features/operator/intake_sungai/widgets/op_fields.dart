@@ -295,10 +295,15 @@ class OpKondisiPicker extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
+    this.allowTidakAda = false,
   });
 
   final String? value;
   final ValueChanged<String?> onChanged;
+
+  /// Tampilkan opsi "Tidak Ada" (komponen yang memang tidak dibangun),
+  /// sama dengan pilihan form website untuk komponen tertentu.
+  final bool allowTidakAda;
 
   @override
   Widget build(BuildContext context) {
@@ -322,6 +327,13 @@ class OpKondisiPicker extends StatelessWidget {
         OpDark.danger,
         dark ? OpDark.dangerSoft : const Color(0xFFFBE4E4),
       ),
+      if (allowTidakAda)
+        (
+          'Tidak Ada',
+          Icons.remove_circle_outline_rounded,
+          const Color(0xFF7B93A0),
+          dark ? OpDark.cardAlt : const Color(0xFFEFF3F5),
+        ),
     ];
 
     return Column(
