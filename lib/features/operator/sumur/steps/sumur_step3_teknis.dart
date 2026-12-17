@@ -119,7 +119,7 @@ class SumurStep3Teknis extends StatelessWidget {
           children: [
             OpDropdown(
               label: 'Jenis Pompa',
-              items: const ['Sentrifugal', 'Submersible', 'Axial'],
+              items: SumurOptions.jenisPompa,
               value: form.jenisPompa,
               onChanged: (v) => form.setDropdown(() => form.jenisPompa = v),
             ),

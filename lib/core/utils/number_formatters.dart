@@ -8,7 +8,10 @@ class NumberFormatters {
 
   static final NumberFormat _intFormat = NumberFormat('#,##0', 'id_ID');
   static final NumberFormat _decimalFormat = NumberFormat('#,##0.##', 'id_ID');
-  static final NumberFormat _oneDecimalFormat = NumberFormat('#,##0.0', 'id_ID');
+  static final NumberFormat _oneDecimalFormat = NumberFormat(
+    '#,##0.0',
+    'id_ID',
+  );
 
   static const List<FontFeature> tabularFeatures = [
     FontFeature.tabularFigures(),

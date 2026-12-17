@@ -1,3 +1,5 @@
+import '../../shared/op_master_picker.dart';
+import '../../../../data/master_data_repository.dart' show MasterKind;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -139,6 +141,21 @@ class _Step1InfoDasarState extends State<Step1InfoDasar> {
               value: form.jenisSistem,
               onChanged: (v) => form.setDropdown(() => form.jenisSistem = v),
             ),
+            OpDropdown(
+              label: 'Sumber Air',
+              items: IntakeOptions.sumberAir,
+              value: form.sumberAirIntake,
+              required: true,
+              onChanged: (v) =>
+                  form.setDropdown(() => form.sumberAirIntake = v),
+            ),
+            if (form.jenisSistem == 'Sistem Penyediaan Air Minum (SPAM)')
+              OpDropdown(
+                label: 'Jenis SPAM',
+                items: IntakeOptions.jenisSpam,
+                value: form.jenisSpam,
+                onChanged: (v) => form.setDropdown(() => form.jenisSpam = v),
+              ),
           ],
         ),
         const SizedBox(height: 12),
@@ -161,26 +178,24 @@ class _Step1InfoDasarState extends State<Step1InfoDasar> {
           icon: Icons.account_tree_outlined,
           accent: FormDesign.intakeSungai,
           children: [
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama Balai',
-              items: form.balaiLocked
-                  ? [form.namaBalai!]
-                  : IntakeOptions.namaBalai,
+              kind: MasterKind.balai,
               value: form.namaBalai,
               required: true,
               enabled: !form.balaiLocked,
               onChanged: (v) => form.setDropdown(() => form.namaBalai = v),
             ),
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama WS',
-              items: IntakeOptions.namaWs,
+              kind: MasterKind.wilayahSungai,
               value: form.namaWs,
               required: true,
               onChanged: (v) => form.setDropdown(() => form.namaWs = v),
             ),
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama DAS',
-              items: IntakeOptions.namaDas,
+              kind: MasterKind.das,
               value: form.namaDas,
               onChanged: (v) => form.setDropdown(() => form.namaDas = v),
             ),

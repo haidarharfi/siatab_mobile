@@ -32,7 +32,7 @@ class Step3Teknis extends StatelessWidget {
             ),
             OpDropdown(
               label: 'Sistem Pengambilan Air',
-              items: const ['Gravitasi', 'Pompa', 'Kombinasi'],
+              items: IntakeOptions.sistemPengambilan,
               value: form.sistemPengambilan,
               onChanged: (v) =>
                   form.setDropdown(() => form.sistemPengambilan = v),
@@ -71,7 +71,7 @@ class Step3Teknis extends StatelessWidget {
           children: [
             OpDropdown(
               label: 'Jenis Pompa',
-              items: const ['Sentrifugal', 'Submersible', 'Axial'],
+              items: IntakeOptions.jenisPompa,
               value: form.jenisPompa,
               onChanged: (v) => form.setDropdown(() => form.jenisPompa = v),
             ),

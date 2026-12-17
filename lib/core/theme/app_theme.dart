@@ -40,27 +40,15 @@ class AppShadows {
   AppShadows._();
 
   static const List<BoxShadow> card = [
-    BoxShadow(
-      color: Color(0x0A0F172A),
-      blurRadius: 16,
-      offset: Offset(0, 4),
-    ),
+    BoxShadow(color: Color(0x0A0F172A), blurRadius: 16, offset: Offset(0, 4)),
   ];
 
   static const List<BoxShadow> floating = [
-    BoxShadow(
-      color: Color(0x140F172A),
-      blurRadius: 20,
-      offset: Offset(0, 6),
-    ),
+    BoxShadow(color: Color(0x140F172A), blurRadius: 20, offset: Offset(0, 6)),
   ];
 
   static const List<BoxShadow> bottomBar = [
-    BoxShadow(
-      color: Color(0x0A0F172A),
-      blurRadius: 16,
-      offset: Offset(0, -4),
-    ),
+    BoxShadow(color: Color(0x0A0F172A), blurRadius: 16, offset: Offset(0, -4)),
   ];
 }
 

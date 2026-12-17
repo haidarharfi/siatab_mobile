@@ -47,6 +47,7 @@ class _FakePublicAssetApiClient extends PublicAssetApiClient {
     int take = PublicAssetApiClient.pageSize,
     bool includeTotalCount = false,
     bool retrying = false,
+    String? bearerToken,
   }) async => const PublicAssetPage(data: [], totalCount: 0);
 }
 
@@ -124,77 +125,80 @@ void main() {
     expect(NumberFormatters.formatPercent(3, 4), '75%');
   });
 
-  test('MapGeoService finds nearby assets sorted by distance and builds circle/route', () {
-    const center = WaterAsset(
-      id: 'sumur-1',
-      category: AssetCategory.sumur,
-      name: 'Sumur Pusat',
-      lat: -7.5000,
-      lng: 110.8000,
-      statusOperasi: 'Operasi',
-    );
-    const near450 = WaterAsset(
-      id: 'sumur-2',
-      category: AssetCategory.sumur,
-      name: 'Sumur Bor JIAT-04',
-      lat: -7.5035,
-      lng: 110.8020,
-      statusOperasi: 'Operasi',
-    );
-    const medium2km = WaterAsset(
-      id: 'mataAir-1',
-      category: AssetCategory.mataAir,
-      name: 'Mata Air Dekat',
-      lat: -7.5180,
-      lng: 110.8000,
-      statusOperasi: 'Operasi',
-    );
-    const far10km = WaterAsset(
-      id: 'intake-1',
-      category: AssetCategory.intakeSungai,
-      name: 'Intake Jauh',
-      lat: -7.6000,
-      lng: 110.8000,
-      statusOperasi: 'Operasi',
-    );
+  test(
+    'MapGeoService finds nearby assets sorted by distance and builds circle/route',
+    () {
+      const center = WaterAsset(
+        id: 'sumur-1',
+        category: AssetCategory.sumur,
+        name: 'Sumur Pusat',
+        lat: -7.5000,
+        lng: 110.8000,
+        statusOperasi: 'Operasi',
+      );
+      const near450 = WaterAsset(
+        id: 'sumur-2',
+        category: AssetCategory.sumur,
+        name: 'Sumur Bor JIAT-04',
+        lat: -7.5035,
+        lng: 110.8020,
+        statusOperasi: 'Operasi',
+      );
+      const medium2km = WaterAsset(
+        id: 'mataAir-1',
+        category: AssetCategory.mataAir,
+        name: 'Mata Air Dekat',
+        lat: -7.5180,
+        lng: 110.8000,
+        statusOperasi: 'Operasi',
+      );
+      const far10km = WaterAsset(
+        id: 'intake-1',
+        category: AssetCategory.intakeSungai,
+        name: 'Intake Jauh',
+        lat: -7.6000,
+        lng: 110.8000,
+        statusOperasi: 'Operasi',
+      );
 
-    final assets = [center, far10km, medium2km, near450];
-    final within1Km = MapGeoService.findNearbyAssetsFromPoint(
-      const LatLng(-7.5000, 110.8000),
-      assets,
-      radiusKm: 1,
-      excludeAssetId: center.id,
-    );
-    expect(within1Km.map((m) => m.asset.id), ['sumur-2']);
+      final assets = [center, far10km, medium2km, near450];
+      final within1Km = MapGeoService.findNearbyAssetsFromPoint(
+        const LatLng(-7.5000, 110.8000),
+        assets,
+        radiusKm: 1,
+        excludeAssetId: center.id,
+      );
+      expect(within1Km.map((m) => m.asset.id), ['sumur-2']);
 
-    final within3Km = MapGeoService.findNearbyAssetsFromPoint(
-      const LatLng(-7.5000, 110.8000),
-      assets,
-      radiusKm: 3,
-      excludeAssetId: center.id,
-    );
-    expect(within3Km.map((m) => m.asset.id), ['sumur-2', 'mataAir-1']);
-    expect(
-      within3Km.first.distanceMeters < within3Km.last.distanceMeters,
-      isTrue,
-    );
+      final within3Km = MapGeoService.findNearbyAssetsFromPoint(
+        const LatLng(-7.5000, 110.8000),
+        assets,
+        radiusKm: 3,
+        excludeAssetId: center.id,
+      );
+      expect(within3Km.map((m) => m.asset.id), ['sumur-2', 'mataAir-1']);
+      expect(
+        within3Km.first.distanceMeters < within3Km.last.distanceMeters,
+        isTrue,
+      );
 
-    final circle = MapGeoService.buildGeodesicCircle(
-      const LatLng(-7.5, 110.8),
-      1000,
-    );
-    expect(circle.length, 73);
+      final circle = MapGeoService.buildGeodesicCircle(
+        const LatLng(-7.5, 110.8),
+        1000,
+      );
+      expect(circle.length, 73);
 
-    final route = MapGeoService.buildSimulatedRoute(
-      const LatLng(-7.52, 110.78),
-      center,
-    );
-    expect(route.points.length, greaterThan(2));
-    expect(route.durationMinutes, greaterThanOrEqualTo(1));
-    expect(route.distanceKm, greaterThan(0));
-    expect(route.steps.length, 4);
-    expect(route.isSimulated, isTrue);
-  });
+      final route = MapGeoService.buildSimulatedRoute(
+        const LatLng(-7.52, 110.78),
+        center,
+      );
+      expect(route.points.length, greaterThan(2));
+      expect(route.durationMinutes, greaterThanOrEqualTo(1));
+      expect(route.distanceKm, greaterThan(0));
+      expect(route.steps.length, 4);
+      expect(route.isSimulated, isTrue);
+    },
+  );
 
   testWidgets(
     'MainShell bottom nav adapts dynamically across Guest, Operator, Admin, and Pengawas',

@@ -37,6 +37,7 @@ class _FakePublicAssetApiClient extends PublicAssetApiClient {
   _FakePublicAssetApiClient() : super(PublicMapTokenService());
 
   final List<AssetCategory> requestedCategories = [];
+  final List<String?> requestedBearers = [];
   Map<AssetCategory, List<Map<String, dynamic>>> stubRows = {};
 
   @override
@@ -46,8 +47,10 @@ class _FakePublicAssetApiClient extends PublicAssetApiClient {
     int take = PublicAssetApiClient.pageSize,
     bool includeTotalCount = false,
     bool retrying = false,
+    String? bearerToken,
   }) async {
     requestedCategories.add(category);
+    requestedBearers.add(bearerToken);
     return PublicAssetPage(data: stubRows[category] ?? const [], totalCount: 0);
   }
 }
@@ -115,7 +118,7 @@ void main() {
       expect(category.supportsRemote, isTrue);
       expect(category.supportsPublic, isTrue);
     }
-    expect(AssetCategory.embung.apiPath, '/api/v2/private/embung');
+    expect(AssetCategory.embung.apiPath, '/api/data/embung');
     expect(AssetCategory.embung.publicApiPath, '/api/public/embung');
   });
 
@@ -198,7 +201,11 @@ void main() {
 
       await repo.loadInitial();
 
-      expect(api.requestedPaths, contains(AssetCategory.embung.apiPath));
+      // Embung saat login: query /api/data/embung dengan token login.
+      final index = publicApi.requestedCategories.indexOf(AssetCategory.embung);
+      expect(index, isNot(-1));
+      expect(publicApi.requestedBearers[index], 'token');
+      expect(api.requestedPaths, isNot(contains(AssetCategory.embung.apiPath)));
       expect(repo.isCategoryLoading(AssetCategory.embung), isFalse);
       repo.dispose();
     },

@@ -11,13 +11,16 @@ import 'data/auth_service.dart';
 import 'data/gems_api_client.dart';
 import 'data/gems_daily_status_service.dart';
 import 'data/gems_favorites_store.dart';
+import 'data/infrastructure_submit_service.dart';
 import 'data/local/app_database.dart';
 import 'data/local/asset_local_store.dart';
 import 'data/map_theme_api_client.dart';
+import 'data/master_data_repository.dart';
 import 'data/network/network_status_service.dart';
 import 'data/public_asset_api_client.dart';
 import 'data/public_map_token_service.dart';
 import 'data/region_repository.dart';
+import 'data/verification_service.dart';
 import 'data/water_asset_repository.dart';
 import 'core/theme/app_theme.dart';
 import 'features/shell/main_shell.dart';
@@ -161,6 +164,9 @@ class _SiatabAppState extends State<SiatabApp> {
   late final PublicAssetApiClient _publicAssetApiClient;
   late final GemsApiClient _gemsApiClient;
   late final RegionRepository _regionRepository;
+  late final MasterDataRepository _masterDataRepository;
+  late final InfrastructureSubmitService _submitService;
+  late final VerificationService _verificationService;
   late final GemsDailyStatusService _gemsDailyStatusService;
   late final GemsFavoritesStore _gemsFavoritesStore;
   late final NetworkStatusService _networkStatusService;
@@ -185,6 +191,12 @@ class _SiatabAppState extends State<SiatabApp> {
     _publicAssetApiClient = PublicAssetApiClient(_publicMapTokenService);
     _gemsApiClient = GemsApiClient(_publicMapTokenService);
     _regionRepository = RegionRepository(_publicMapTokenService);
+    _masterDataRepository = MasterDataRepository(_publicMapTokenService);
+    _submitService = InfrastructureSubmitService(_authService);
+    _verificationService = VerificationService(
+      _authService,
+      _publicMapTokenService,
+    );
     _gemsDailyStatusService = GemsDailyStatusService(_gemsApiClient);
     _gemsFavoritesStore = GemsFavoritesStore()..load();
     _networkStatusService = NetworkStatusService();
@@ -196,7 +208,7 @@ class _SiatabAppState extends State<SiatabApp> {
       _authService,
       _assetLocalStore,
       _networkStatusService,
-    );
+    )..verifyStatusFetcher = _verificationService.fetchVerifyStatuses;
     _authService.restoreSession();
   }
 
@@ -226,6 +238,9 @@ class _SiatabAppState extends State<SiatabApp> {
         Provider.value(value: _publicAssetApiClient),
         Provider.value(value: _gemsApiClient),
         Provider.value(value: _regionRepository),
+        Provider.value(value: _masterDataRepository),
+        Provider.value(value: _submitService),
+        Provider.value(value: _verificationService),
         ChangeNotifierProvider.value(value: _gemsDailyStatusService),
         ChangeNotifierProvider.value(value: _gemsFavoritesStore),
       ],

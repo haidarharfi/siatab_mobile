@@ -16,6 +16,7 @@ class Step4Kondisi extends StatelessWidget {
     required String? value,
     required ValueChanged<String?> onChanged,
     required TextEditingController ketController,
+    bool allowTidakAda = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,7 +36,11 @@ class Step4Kondisi extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        OpKondisiPicker(value: value, onChanged: onChanged),
+        OpKondisiPicker(
+          value: value,
+          onChanged: onChanged,
+          allowTidakAda: allowTidakAda,
+        ),
         const SizedBox(height: 4),
         OpTextField(
           label: 'Keterangan',
@@ -70,6 +75,7 @@ class Step4Kondisi extends StatelessWidget {
             _komponen(
               icon: Icons.storage_rounded,
               title: 'Reservoir',
+              allowTidakAda: true,
               value: form.kondisiReservoir,
               onChanged: (v) =>
                   form.setDropdown(() => form.kondisiReservoir = v),
@@ -79,6 +85,7 @@ class Step4Kondisi extends StatelessWidget {
             _komponen(
               icon: Icons.settings_rounded,
               title: 'Pompa',
+              allowTidakAda: true,
               value: form.kondisiPompa,
               onChanged: (v) => form.setDropdown(() => form.kondisiPompa = v),
               ketController: form.ketPompa,
@@ -87,6 +94,7 @@ class Step4Kondisi extends StatelessWidget {
             _komponen(
               icon: Icons.bolt_rounded,
               title: 'Penggerak',
+              allowTidakAda: true,
               value: form.kondisiPenggerak,
               onChanged: (v) =>
                   form.setDropdown(() => form.kondisiPenggerak = v),

@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/auth_service.dart';
-import '../intake_sungai/intake_form_provider.dart' show IntakeOptions;
+import '../../../data/infrastructure_submit_service.dart';
+import '../../../data/master_data_repository.dart';
+import '../../../data/region_repository.dart';
+import '../shared/submit_flow.dart';
+import '../shared/web_options.dart';
 import '../shared/dokumen_mixin.dart';
 
 /// Opsi dropdown khusus PAH/ABSAH (acuan pahabsah.md).
 class PahOptions {
   PahOptions._();
 
-  static const kelompokData = ['ABSAH', 'PAH Komunal', 'PAH Individu'];
-  static const sistemPengambilan = [
-    'Pompa Dragon',
-    'Manual Timba',
-    'Perpipaan',
-  ];
+  static const kelompokData = WebOptions.kelompokDataPah;
+  static const sistemPengambilan = WebOptions.sistemPengambilanPah;
   static const kondisiItems = [
     'Reservoir',
     'Rumah Pompa',
@@ -132,6 +132,124 @@ class PahFormProvider extends ChangeNotifier with DokumenMixin {
     notifyListeners();
   }
 
+  /// Komponen kondisi (label app) → key `detail.kondisi.*` di server.
+  static const kondisiServer = {
+    'Reservoir': 'reservoar',
+    'Rumah Pompa': 'rumah_pompa',
+    'Pompa': 'pompa',
+    'Saringan': 'saringan',
+    'Hidran Umum': 'hidran_umum',
+    'Pipa / Saluran': 'pipa_saluran',
+    'Tenaga Penggerak': 'tenaga_penggerak',
+  };
+
+  /// Komponen yang di website boleh bernilai "Tidak Ada".
+  static const kondisiTidakAda = {
+    'Rumah Pompa',
+    'Pompa',
+    'Saringan',
+    'Hidran Umum',
+    'Pipa / Saluran',
+    'Tenaga Penggerak',
+  };
+
+  static const fileKategoriServer = {
+    'Aset Foto': 'aset_foto',
+    'Aset Video': 'aset_video',
+    'GeoJSON': 'geojson',
+    'Detail Sebelum Rehab': 'detail_sebelum_rehab',
+    'Detail Item Rehab': 'detail_item_rehab',
+    'Media Lain': 'media_lain',
+  };
+
+  /// Data untuk `POST /api/penampunganAirHujan`.
+  Future<SubmitPayload> toSubmitPayload(
+    MasterDataRepository master,
+    RegionRepository regions,
+  ) async {
+    final ids = await resolveMasterIds(
+      master,
+      balai: namaBalai,
+      ws: namaWs,
+      das: namaDas,
+    );
+    final region = await resolveRegionIds(
+      regions,
+      provinsi: provinsi,
+      kota: kota,
+      kecamatan: kecamatan,
+      kelurahan: kelurahan,
+    );
+    return SubmitPayload(
+      fields: buildFields(ids: ids, region: region),
+      files: filesByServerCategory(dokumen, fileKategoriServer),
+    );
+  }
+
+  Map<String, Object?> buildFields({
+    MasterIds ids = const MasterIds(),
+    RegionIds region = const RegionIds(),
+  }) {
+    String? t(TextEditingController c) => SubmitFormat.text(c.text);
+    String? n(TextEditingController c) => SubmitFormat.number(c.text);
+    return {
+      'kelompok_data_dasar': kelompokData,
+      'nama_sumber_air': t(sumberAir),
+      'nama_objek': t(namaObjek),
+      'status_pekerjaan': statusPekerjaan,
+      'status_operasi': statusOperasi,
+      'keterangan_operasi': t(keteranganOperasi),
+      'tagging_project': taggingProject,
+      'no_perpres': t(nomorPerpres),
+      'tgl_operasi': SubmitFormat.ymdSlash(tglMulaiOperasi),
+      'lat': n(lat),
+      'lng': n(lng),
+      'balai_id': ids.balai,
+      'ws_id': ids.ws,
+      'nama_cat': namaCat,
+      'das_id': ids.das,
+      'kewenangan': kewenangan,
+      'lintas_kewenangan': lintasKewenangan,
+      'provinsi_id': region.provinsi,
+      'kota_id': region.kota,
+      'kecamatan_id': region.kecamatan,
+      'kelurahan_id': region.kelurahan,
+      'tahun_mulai_pembangunan': t(tahunMulai),
+      'tahun_selesai_pembangunan': t(tahunSelesai),
+      'kode_bmn': t(kodeBmn),
+      'op_oleh': diopkanOleh,
+      'detail': {
+        'elevasi': n(elevasi),
+        'curah_hujan': {
+          'sistem_pengambilan_air': sistemPengambilan,
+          'rata_rata_tahunan': n(curahHujan),
+          'durasi_terlama_dalam_setahun': n(durasiHujan),
+          'luas_atas_penangkap_hujan': n(luasAtap),
+        },
+        'teknis': {
+          'tahun_rehabilitasi': t(tahunRehab),
+          'status_serah_terima_kelola': serahTerima,
+          'aset': {
+            'status_tanah': t(statusTanah),
+            'luas_bangunan': n(luasBangunan),
+            'jml_bangunan': n(jumlahBangunan),
+          },
+          'kelembagaan': {
+            'nama': t(namaLembaga),
+            'legalitas': t(legalitas),
+            'tahun_berdiri': t(tahunBerdiri),
+            'no_kontak': t(kontak),
+          },
+        },
+        'kondisi': kondisiPayload(kondisiServer, kondisi, ketKondisi),
+        'info_lain': {
+          'instansi_pembangunan': t(instansi),
+          'status_pendanaan': sumberDana,
+        },
+      },
+    };
+  }
+
   @override
   void dispose() {
     for (final c in [
@@ -172,15 +290,12 @@ class PahFormProvider extends ChangeNotifier with DokumenMixin {
 /// kewenangan/sumberDana/diopkanOleh/serahTerima dipakai ulang.)
 class PahCommon {
   PahCommon._();
-  static const statusPekerjaan = IntakeOptions.statusPekerjaan;
-  static const statusOperasi = IntakeOptions.statusOperasi;
-  static const tagging = IntakeOptions.taggingProject;
-  static const balai = IntakeOptions.namaBalai;
-  static const ws = IntakeOptions.namaWs;
-  static const das = IntakeOptions.namaDas;
-  static const kewenangan = IntakeOptions.kewenangan;
-  static const lintas = IntakeOptions.lintasKewenangan;
-  static const dana = IntakeOptions.sumberDana;
-  static const opOleh = IntakeOptions.diopkanOleh;
-  static const serah = IntakeOptions.statusSerahTerima;
+  static const statusPekerjaan = WebOptions.statusPekerjaanSungai;
+  static const statusOperasi = WebOptions.statusOperasi;
+  static const tagging = WebOptions.tagging;
+  static const kewenangan = WebOptions.kewenanganUmum;
+  static const lintas = WebOptions.lintasKewenangan;
+  static const dana = WebOptions.sumberDana;
+  static const opOleh = WebOptions.opOlehUmum;
+  static const serah = WebOptions.serahTerima;
 }

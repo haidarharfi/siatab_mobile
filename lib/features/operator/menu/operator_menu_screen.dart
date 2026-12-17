@@ -6,6 +6,8 @@ import '../../../core/utils/number_formatters.dart';
 import '../../../data/auth_service.dart';
 import '../../../data/water_asset_repository.dart';
 import '../../../models/water_asset.dart';
+import '../../verifikator/delete_request_screen.dart';
+import '../../verifikator/verification_queue_screen.dart';
 import '../data/operator_list_screen.dart';
 
 /// Tab 3 — hub kategori ala menu web: grup AIR BAKU & AIR TANAH.
@@ -19,10 +21,16 @@ class OperatorMenuScreen extends StatelessWidget {
     );
   }
 
-  void _bukaEmbung(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const OperatorListScreen.embung()),
-    );
+  int _pendingVerify(WaterAssetRepository repository, AuthService auth) {
+    var total = 0;
+    for (final c in AssetCategory.values) {
+      if (!auth.canVerifyCategory(c)) continue;
+      total += repository
+          .assetsOf(c)
+          .where((a) => a.verifyKind != VerifyKind.verified)
+          .length;
+    }
+    return total;
   }
 
   @override
@@ -33,9 +41,7 @@ class OperatorMenuScreen extends StatelessWidget {
         ? 'Tata Kelola Data • ${auth.balaiNama}'
         : 'Tata Kelola Data';
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title, overflow: TextOverflow.ellipsis),
-      ),
+      appBar: AppBar(title: Text(title, overflow: TextOverflow.ellipsis)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
@@ -68,6 +74,42 @@ class OperatorMenuScreen extends StatelessWidget {
                 ],
               ),
             ),
+          if (auth.canVerify || auth.canApproveAnyDelete) ...[
+            _GroupCard(
+              title: 'VERIFIKASI',
+              icon: Icons.fact_check_rounded,
+              children: [
+                if (auth.canVerify)
+                  _MenuTile(
+                    icon: Icons.playlist_add_check_rounded,
+                    color: AppColors.aktif,
+                    soft: AppColors.aktifSoft,
+                    title: 'Antrean Verifikasi',
+                    subtitle:
+                        '${NumberFormatters.formatInt(_pendingVerify(repository, auth))} data belum terverifikasi',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const VerificationQueueScreen(),
+                      ),
+                    ),
+                  ),
+                if (auth.canApproveAnyDelete)
+                  _MenuTile(
+                    icon: Icons.delete_sweep_rounded,
+                    color: AppColors.tidakAktif,
+                    soft: AppColors.tidakAktifSoft,
+                    title: 'Pengajuan Hapus',
+                    subtitle: 'Setujui atau tolak pengajuan hapus operator',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const DeleteRequestScreen(),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
           _GroupCard(
             title: 'AIR BAKU',
             icon: Icons.water_rounded,
@@ -86,13 +128,11 @@ class OperatorMenuScreen extends StatelessWidget {
                 loading: repository.isCategoryLoading(AssetCategory.pahAbsah),
                 onTap: () => _bukaList(context, AssetCategory.pahAbsah),
               ),
-              _KategoriTile.custom(
-                icon: Icons.landscape_outlined,
-                color: const Color(0xFF0D47A1),
-                soft: const Color(0xFFDCEBFB),
-                title: 'Embung',
-                subtitle: 'Ketuk untuk lihat data',
-                onTap: () => _bukaEmbung(context),
+              _KategoriTile(
+                category: AssetCategory.embung,
+                count: repository.loadedCountOf(AssetCategory.embung),
+                loading: repository.isCategoryLoading(AssetCategory.embung),
+                onTap: () => _bukaList(context, AssetCategory.embung),
               ),
             ],
           ),
@@ -178,44 +218,22 @@ class _KategoriTile extends StatelessWidget {
     required this.count,
     required this.loading,
     required this.onTap,
-  }) : icon = null,
-       color = null,
-       soft = null,
-       title = null,
-       subtitle = null;
+  });
 
-  const _KategoriTile.custom({
-    required this.icon,
-    required this.color,
-    required this.soft,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  }) : category = null,
-       count = 0,
-       loading = false;
-
-  final AssetCategory? category;
+  final AssetCategory category;
   final int count;
   final bool loading;
   final VoidCallback onTap;
-  final IconData? icon;
-  final Color? color;
-  final Color? soft;
-  final String? title;
-  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
-    final resolvedIcon = icon ?? category!.icon;
-    final resolvedColor = color ?? category!.color;
-    final resolvedSoft = soft ?? category!.softColor;
-    final resolvedTitle = title ?? category!.label;
-    final resolvedSubtitle =
-        subtitle ??
-        (loading
-            ? 'Memuat...'
-            : '${NumberFormatters.formatInt(count)} data');
+    final resolvedIcon = category.icon;
+    final resolvedColor = category.color;
+    final resolvedSoft = category.softColor;
+    final resolvedTitle = category.label;
+    final resolvedSubtitle = loading
+        ? 'Memuat...'
+        : '${NumberFormatters.formatInt(count)} data';
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       leading: Container(
@@ -232,6 +250,50 @@ class _KategoriTile extends StatelessWidget {
         style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
       ),
       subtitle: Text(resolvedSubtitle, style: const TextStyle(fontSize: 12)),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        color: Color(0xFF7B93A0),
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({
+    required this.icon,
+    required this.color,
+    required this.soft,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color soft;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: soft,
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Icon(icon, color: color, size: 22),
+      ),
+      title: Text(
+        title,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
+      ),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
       trailing: const Icon(
         Icons.chevron_right_rounded,
         color: Color(0xFF7B93A0),

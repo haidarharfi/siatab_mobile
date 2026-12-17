@@ -63,11 +63,9 @@ class RegionRepository {
     final key = _key(level, parentId);
     final cached = _memory[key];
     if (cached != null) return Future.value(cached);
-    return _inFlight[key] ??= _load(
-      level,
-      parentId,
-      key,
-    ).whenComplete(() => _inFlight.remove(key));
+    return _inFlight[key] ??= _load(level, parentId, key).whenComplete(() {
+      _inFlight.remove(key);
+    });
   }
 
   Future<List<RegionItem>> _load(

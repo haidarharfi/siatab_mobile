@@ -57,6 +57,12 @@ class WaterAssetRepository extends ChangeNotifier {
   final AssetLocalStore _localStore;
   final NetworkStatusService _network;
 
+  /// Pengambil status verifikasi (id → verify_status) untuk mode login.
+  /// Endpoint `/api/v2/private/*` tidak mengirim `verify_status`, jadi status
+  /// diambil terpisah lewat `/api/data/{model}` (lihat VerificationService).
+  Future<Map<int, String?>> Function(AssetCategory)? verifyStatusFetcher;
+  int _verifySyncGeneration = -1;
+
   static const _pageSize = 500;
   static const _isolateRowThreshold = 150;
 
@@ -96,7 +102,7 @@ class WaterAssetRepository extends ChangeNotifier {
   bool get _isPublicMode => _authService.token == null;
 
   String get _visibilityKey =>
-      '${_authService.isOperator}:${_authService.balaiNama ?? ''}';
+      (_authService.visibleBalaiKeys?.toList()?..sort())?.join('|') ?? '*';
 
   void _ensureDerivedCacheFresh() {
     final key = _visibilityKey;
@@ -135,14 +141,51 @@ class WaterAssetRepository extends ChangeNotifier {
 
   int loadedCountOf(AssetCategory category) => assetsOf(category).length;
 
-  /// Operator hanya melihat infrastruktur milik balai akunnya.
-  /// Admin, Pengawas, dan pengunjung publik melihat seluruh balai.
+  /// Memperbarui status verifikasi satu aset di memori (tanpa memuat ulang
+  /// seluruh kategori). Cache lokal ikut benar pada refresh berikutnya.
+  void applyVerification(
+    String assetId, {
+    required String? verifyStatus,
+    required int verifyNoteCount,
+  }) {
+    for (final category in AssetCategory.values) {
+      final list = _assets[category]!;
+      final index = list.indexWhere((a) => a.id == assetId);
+      if (index == -1) continue;
+      final updated = List<WaterAsset>.of(list);
+      updated[index] = list[index].withVerification(
+        verifyStatus: verifyStatus,
+        verifyNoteCount: verifyNoteCount,
+      );
+      _assets[category] = updated;
+      _invalidateDerivedCache();
+      notifyListeners();
+      return;
+    }
+  }
+
+  /// Menghapus aset dari memori (setelah pengajuan hapus disetujui).
+  void removeAsset(String assetId) {
+    for (final category in AssetCategory.values) {
+      final list = _assets[category]!;
+      if (!list.any((a) => a.id == assetId)) continue;
+      _assets[category] = list.where((a) => a.id != assetId).toList();
+      _invalidateDerivedCache();
+      notifyListeners();
+      return;
+    }
+  }
+
+  /// Akun non-global (operator, verifikator per wilayah, dst.) hanya melihat
+  /// infrastruktur di balai wilayah kerjanya (role_has_balai), sama seperti
+  /// penyaringan server untuk website. Superadmin/admin dan publik: semua.
+  /// Perlu di sisi aplikasi karena `/api/v2/private/*` tidak menyaring balai.
   Iterable<WaterAsset> _visible(Iterable<WaterAsset> assets) {
-    if (!_authService.isOperator) return assets;
-    final balai = _authService.balaiNama;
-    if (balai == null || balai.isEmpty) return assets;
-    final target = balai.toLowerCase();
-    return assets.where((a) => (a.balai ?? '').toLowerCase() == target);
+    final allowed = _authService.visibleBalaiKeys;
+    if (allowed == null) return assets;
+    return assets.where(
+      (a) => allowed.contains((a.balai ?? '').trim().toLowerCase()),
+    );
   }
 
   bool isCategoryLoading(AssetCategory category) =>
@@ -166,8 +209,9 @@ class WaterAssetRepository extends ChangeNotifier {
     notifyListeners();
 
     final scope = _authService.cacheScope;
+    var cachedCategories = <AssetCategory>{};
     if (!forceRefresh && !_hasAnyData) {
-      await _loadCache(scope, generation);
+      cachedCategories = await _loadCache(scope, generation);
       if (generation != _generation) return;
     }
 
@@ -178,10 +222,29 @@ class WaterAssetRepository extends ChangeNotifier {
       _isInitialLoading = false;
       _usingCache = true;
       _isOffline = !_network.isOnline;
+      // Kategori yang belum pernah tersimpan di cache (mis. Embung yang baru
+      // ditambahkan setelah cache dibuat) tetap diunduh dari server.
+      final missing = cachedCategories.isEmpty
+          ? const <AssetCategory>[]
+          : AssetCategory.values
+                .where((c) => !cachedCategories.contains(c))
+                .toList();
       for (final category in AssetCategory.values) {
-        _categoryLoading[category] = false;
+        _categoryLoading[category] = missing.contains(category);
       }
       notifyListeners();
+      if (missing.isNotEmpty && await _network.checkNow()) {
+        if (generation != _generation) return;
+        await Future.wait(
+          missing.map((c) => _loadCategory(c, generation, scope)),
+        );
+      } else {
+        for (final category in missing) {
+          _categoryLoading[category] = false;
+        }
+        if (generation == _generation) notifyListeners();
+      }
+      unawaited(syncVerifyStatuses());
       return;
     }
 
@@ -219,6 +282,57 @@ class WaterAssetRepository extends ChangeNotifier {
     }
     if (!_isOffline) _usingCache = false;
     notifyListeners();
+    unawaited(syncVerifyStatuses());
+  }
+
+  /// Menggabungkan status verifikasi terbaru dari server ke data yang sudah
+  /// dimuat (mode login). Aman dipanggil berulang; gagal = diam.
+  Future<void> syncVerifyStatuses({bool force = false}) async {
+    final fetcher = verifyStatusFetcher;
+    if (fetcher == null || _isPublicMode) return;
+    final generation = _generation;
+    if (!force && _verifySyncGeneration == generation) return;
+    _verifySyncGeneration = generation;
+    for (final category in AssetCategory.values) {
+      // Embung sudah membawa verify_status dari /api/data/embung.
+      if (category == AssetCategory.embung) continue;
+      if (_assets[category]!.isEmpty) continue;
+      try {
+        final statuses = await fetcher(category);
+        if (generation != _generation) return;
+        _mergeVerifyStatuses(category, statuses);
+      } catch (error) {
+        debugPrint('Gagal sinkron status verifikasi ${category.name}: $error');
+      }
+    }
+  }
+
+  void _mergeVerifyStatuses(
+    AssetCategory category,
+    Map<int, String?> statuses,
+  ) {
+    if (statuses.isEmpty) return;
+    var changed = false;
+    final updated = [
+      for (final asset in _assets[category]!)
+        () {
+          final rawId = int.tryParse(
+            asset.id.substring(asset.id.lastIndexOf('-') + 1),
+          );
+          if (rawId == null || !statuses.containsKey(rawId)) return asset;
+          final status = statuses[rawId];
+          if (status == asset.verifyStatus) return asset;
+          changed = true;
+          return asset.withVerification(
+            verifyStatus: status,
+            verifyNoteCount: asset.verifyNoteCount,
+          );
+        }(),
+    ];
+    if (!changed) return;
+    _assets[category] = updated;
+    _invalidateDerivedCache();
+    notifyListeners();
   }
 
   /// Mengosongkan data saat mode akun berubah (guest <-> login) agar data
@@ -243,29 +357,32 @@ class WaterAssetRepository extends ChangeNotifier {
 
   bool get _hasAnyData => _assets.values.any((assets) => assets.isNotEmpty);
 
-  Future<void> _loadCache(String scope, int generation) async {
+  /// Memuat cache lokal; mengembalikan kategori yang ada di cache.
+  Future<Set<AssetCategory>> _loadCache(String scope, int generation) async {
     try {
       final cached = await _localStore.readAll(scope);
       if (generation != _generation ||
           cached.isEmpty ||
           _authService.cacheScope != scope) {
-        return;
+        return const {};
       }
 
       for (final entry in cached.entries) {
         _assets[entry.key] = await _parseRows(entry.key, entry.value);
-        if (generation != _generation) return;
+        if (generation != _generation) return const {};
       }
       _invalidateDerivedCache();
       _lastCacheUpdate = await _localStore.lastUpdated(scope);
       if (generation != _generation || _authService.cacheScope != scope) {
-        return;
+        return const {};
       }
       _usingCache = _hasAnyData;
       _isInitialLoading = false;
       notifyListeners();
+      return cached.keys.toSet();
     } catch (_) {
       // Cache rusak/tidak tersedia: lanjut ke pengambilan jaringan.
+      return const {};
     }
   }
 
@@ -274,7 +391,8 @@ class WaterAssetRepository extends ChangeNotifier {
     int generation,
     String scope,
   ) async {
-    if (!category.supportsRemote || (_isPublicMode && !category.supportsPublic)) {
+    if (!category.supportsRemote ||
+        (_isPublicMode && !category.supportsPublic)) {
       if (generation == _generation) {
         _assets[category] = [];
         _categoryLoading[category] = false;
@@ -285,8 +403,16 @@ class WaterAssetRepository extends ChangeNotifier {
     }
 
     try {
+      // Embung belum punya endpoint /api/v2/private di server produksi;
+      // saat login diambil lewat /api/data/embung (format query publik).
       final rows = _isPublicMode
           ? await _loadPublicRows(category, generation)
+          : category == AssetCategory.embung
+          ? await _loadPublicRows(
+              category,
+              generation,
+              bearerToken: _authService.token,
+            )
           : await _loadPrivateRows(category, generation);
       if (generation != _generation ||
           rows == null ||
@@ -307,7 +433,8 @@ class WaterAssetRepository extends ChangeNotifier {
       _handleCategoryError(category, generation, e.message);
     } on PublicAssetException catch (e) {
       _handleCategoryError(category, generation, e.message);
-    } catch (_) {
+    } catch (error, stack) {
+      debugPrint('Gagal memuat ${category.name}: $error\n$stack');
       _handleCategoryError(
         category,
         generation,
@@ -327,6 +454,7 @@ class WaterAssetRepository extends ChangeNotifier {
     String message,
   ) {
     if (generation != _generation) return;
+    debugPrint('Gagal memuat ${category.name}: $message');
     _isOffline = true;
     if (_assets[category]!.isEmpty) {
       _errorMessage = message;
@@ -337,12 +465,14 @@ class WaterAssetRepository extends ChangeNotifier {
 
   Future<List<Map<String, dynamic>>?> _loadPublicRows(
     AssetCategory category,
-    int generation,
-  ) async {
+    int generation, {
+    String? bearerToken,
+  }) async {
     final firstPage = await _publicApiClient.fetchPage(
       category,
       skip: 0,
       includeTotalCount: true,
+      bearerToken: bearerToken,
     );
     if (generation != _generation) return null;
 
@@ -363,7 +493,13 @@ class WaterAssetRepository extends ChangeNotifier {
       }
 
       final results = await Future.wait(
-        offsets.map((skip) => _publicApiClient.fetchPage(category, skip: skip)),
+        offsets.map(
+          (skip) => _publicApiClient.fetchPage(
+            category,
+            skip: skip,
+            bearerToken: bearerToken,
+          ),
+        ),
       );
 
       for (final page in results) {

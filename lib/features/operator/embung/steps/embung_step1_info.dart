@@ -7,6 +7,8 @@ import '../../shared/form_design.dart';
 import '../../intake_sungai/widgets/op_gps_kondisi.dart';
 import '../embung_form_provider.dart';
 import '../../shared/region_cascade_fields.dart';
+import '../../shared/op_master_picker.dart';
+import '../../../../data/master_data_repository.dart' show MasterKind;
 
 /// Embung Tab 1: Info Dasar (putih, aksen navy/oranye).
 class EmbungStep1Info extends StatelessWidget {
@@ -71,13 +73,13 @@ class EmbungStep1Info extends StatelessWidget {
             ),
             OpDropdown(
               label: 'Status Infrastruktur (Kondisi)',
-              items: EmbungOptions.statusBangunan,
+              items: EmbungOptions.statusInfrastruktur,
               value: form.statusKondisi,
               onChanged: (v) => form.setDropdown(() => form.statusKondisi = v),
             ),
             OpDropdown(
               label: 'Status Pemeliharaan',
-              items: const ['Rutin', 'Berkala', 'Belum Pernah'],
+              items: EmbungOptions.statusPemeliharaan,
               value: form.statusPemeliharaan,
               onChanged: (v) =>
                   form.setDropdown(() => form.statusPemeliharaan = v),
@@ -131,22 +133,22 @@ class EmbungStep1Info extends StatelessWidget {
           icon: Icons.account_tree_outlined,
           accent: FormDesign.embung,
           children: [
-            OpDropdown(
+            OpMasterPicker(
               label: 'Balai',
-              items: form.balaiLocked ? [form.namaBalai!] : EmbungCommon.balai,
+              kind: MasterKind.balai,
               value: form.namaBalai,
               enabled: !form.balaiLocked,
               onChanged: (v) => form.setDropdown(() => form.namaBalai = v),
             ),
-            OpDropdown(
+            OpMasterPicker(
               label: 'Wilayah Sungai',
-              items: EmbungCommon.ws,
+              kind: MasterKind.wilayahSungai,
               value: form.namaWs,
               onChanged: (v) => form.setDropdown(() => form.namaWs = v),
             ),
-            OpDropdown(
+            OpMasterPicker(
               label: 'Daerah Aliran Sungai (DAS)',
-              items: EmbungCommon.das,
+              kind: MasterKind.das,
               value: form.namaDas,
               onChanged: (v) => form.setDropdown(() => form.namaDas = v),
             ),

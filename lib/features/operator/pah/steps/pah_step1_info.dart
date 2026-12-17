@@ -1,3 +1,5 @@
+import '../../shared/op_master_picker.dart';
+import '../../../../data/master_data_repository.dart' show MasterKind;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -118,34 +120,33 @@ class _PahStep1InfoState extends State<PahStep1Info> {
         const SizedBox(height: 12),
         OpSectionCard(
           title: 'Wilayah & Lokasi',
-          subtitle: 'Dropdown dummy untuk preview',
           icon: Icons.account_tree_outlined,
           accent: FormDesign.pah,
           children: [
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama Balai',
-              items: form.balaiLocked ? [form.namaBalai!] : PahCommon.balai,
+              kind: MasterKind.balai,
               value: form.namaBalai,
               required: true,
               enabled: !form.balaiLocked,
               onChanged: (v) => form.setDropdown(() => form.namaBalai = v),
             ),
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama WS',
-              items: PahCommon.ws,
+              kind: MasterKind.wilayahSungai,
               value: form.namaWs,
               onChanged: (v) => form.setDropdown(() => form.namaWs = v),
             ),
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama CAT',
-              items: const ['CAT METRO-KOTABUMI', 'CAT EROMOKO', 'CAT LAINNYA'],
+              kind: MasterKind.cat,
               value: form.namaCat,
               required: true,
               onChanged: (v) => form.setDropdown(() => form.namaCat = v),
             ),
-            OpDropdown(
+            OpMasterPicker(
               label: 'Nama DAS',
-              items: PahCommon.das,
+              kind: MasterKind.das,
               value: form.namaDas,
               onChanged: (v) => form.setDropdown(() => form.namaDas = v),
             ),

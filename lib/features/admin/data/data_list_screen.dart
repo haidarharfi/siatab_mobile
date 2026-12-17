@@ -89,9 +89,7 @@ class _DataListScreenState extends State<DataListScreen> {
         (!repository.isInitialLoading && repository.errorMessage == null);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title, overflow: TextOverflow.ellipsis),
-      ),
+      appBar: AppBar(title: Text(title, overflow: TextOverflow.ellipsis)),
       body: Column(
         children: [
           if (showCategoryCards) const _CategoryOverviewRow(),

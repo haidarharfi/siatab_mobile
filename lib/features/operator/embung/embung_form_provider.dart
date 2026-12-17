@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../../data/auth_service.dart';
-import '../intake_sungai/intake_form_provider.dart' show IntakeOptions;
+import '../../../data/infrastructure_submit_service.dart';
+import '../../../data/master_data_repository.dart';
+import '../shared/submit_flow.dart';
 import '../shared/dokumen_mixin.dart';
 
 /// Satu item daftar dinamis manfaat (nama + nilai + satuan).
@@ -19,27 +23,74 @@ class ManfaatItem {
   final String satuan;
 }
 
-/// Opsi dropdown khusus Embung (acuan spek embung §4).
+/// Opsi dropdown Embung — disamakan persis dengan form website
+/// (storage/formSetting/EmbungForm.json) supaya nilai tersimpan valid.
 class EmbungOptions {
   EmbungOptions._();
 
-  static const tipeEmbung = ['Urugan Tanah', 'Urugan Batu', 'Beton', 'Lainnya'];
-  static const infoEmbung = ['Embung Baru', 'Embung Eksisting', 'Rehabilitasi'];
-  static const sumberAir = ['Sungai', 'Mata Air', 'Air Hujan', 'Lainnya'];
+  static const statusBangunan = [
+    'Tahap Rencana',
+    'Sudah Terbangun',
+    'Sedang Dibangun',
+    'Potensi',
+  ];
+  static const statusOperasi = [
+    'Beroperasi',
+    'Tidak Beroperasi',
+    'Tidak Diketahui',
+  ];
+  static const statusInfrastruktur = [
+    'Baik/Beroperasi',
+    'Hilang/Tidak Beroperasi',
+    'Rusak Ringan',
+    'Rusak Berat',
+  ];
+  static const statusPemeliharaan = [
+    'Sudah',
+    'Tidak/Belum',
+    'Sudah OP',
+    'Belum OP',
+  ];
+  static const opOleh = ['Pusat', 'Provinsi', 'Kabupaten/Kota', 'Dinas'];
+  static const tagging = [
+    'Dukungan Kawasan Perpres 79-80',
+    'Ibukota Negara (IKN)',
+    'Major Project',
+    'Proyek Strategis Nasional',
+  ];
+  static const kewenangan = [
+    'Pusat',
+    'Provinsi',
+    'Kabupaten / Kota',
+    'Masyarakat',
+  ];
+  static const lintasKewenangan = [
+    'Dalam Kabupaten / Kota',
+    'Strategis Nasional',
+    'Lintas Provinsi',
+    'Lintas Kabupaten / Kota',
+    'Lintas Negara',
+  ];
+  static const tipeEmbung = ['Urugan', 'Beton', 'Komposit Kombinasi'];
+  static const infoEmbung = [
+    'Embung Baru/Pemerintah',
+    'Embung Pemerintah Rehabilitasi',
+    'Embung Rakyat Rehabilitasi',
+    'Embung Desa Rehabilitasi',
+  ];
+  static const sumberAir = ['Sungai', 'Mata Air', 'Tadah Hujan'];
   static const jenisPintu = [
-    'Pintu Sorong',
-    'Pintu Klep',
-    'Pipa',
-    'Pelimpah Bebas',
-    'Lainnya',
+    'Irigasi',
+    'Pengendali Banjir',
+    'Perikanan',
+    'Peternakan',
   ];
   static const tipePelimpah = [
-    'Pelimpah Samping',
-    'Pelimpah Muka',
-    'Tanpa Pelimpah',
-    'Lainnya',
+    'Pelimpah Ogee (Overflow/ogee spillway)',
+    'Pelimpah Ambang Lebar (Broad Crested Weir)',
+    'Pelimpah Ambang Tipis (Sharp Crested Weir)',
+    'Pelimpah Saluran Terbuka (Chute/Channel Spillway)',
   ];
-  static const statusBangunan = ['Baik', 'Rusak Ringan', 'Rusak Berat'];
 }
 
 /// State terpusat wizard "Tambah Data Air Baku — Embung" (4 tab).
@@ -251,6 +302,144 @@ class EmbungFormProvider extends ChangeNotifier with DokumenMixin {
     notifyListeners();
   }
 
+  /// Label dokumen app → kategori file server (FileCategory::embungFileCategories).
+  static const fileKategoriServer = {
+    'Foto Profil Aset': 'foto_profil_aset',
+    'Video Pendek Aset': 'pendek_aset',
+    'Plang Nama': 'plang_nama',
+    'Prasasti Peresmian': 'prasasti_peresmian',
+    'Gambar Penampang': 'penampang_melintang',
+    'Gambar Detail Inlet': 'detail_inlet_outlet',
+    'Gambar Bangunan Pengambilan': 'bangunan_pelengkap',
+    'Gambar Tampak Depan / Samping': 'tampak_embung_elevasi_muka_air',
+    'Aset Foto': 'aset_foto',
+    'Aset Video': 'aset_video',
+    'As Built Drawing': 'as_build_drawing',
+  };
+
+  /// Data untuk `POST /api/embung` (nama field = form website).
+  Future<SubmitPayload> toSubmitPayload(MasterDataRepository master) async {
+    final balaiId = await master.idOf(MasterKind.balai, namaBalai);
+    if (namaBalai != null && balaiId == null) {
+      throw PayloadException('Balai "$namaBalai" tidak ditemukan di server.');
+    }
+    return SubmitPayload(
+      fields: buildFields(balaiId: balaiId),
+      files: files,
+    );
+  }
+
+  Map<String, List<File>> get files =>
+      filesByServerCategory(dokumen, fileKategoriServer);
+
+  /// Field form (tanpa berkas); dipisah supaya mudah dites.
+  Map<String, Object?> buildFields({int? balaiId}) {
+    String? t(TextEditingController c) => SubmitFormat.text(c.text);
+    String? n(TextEditingController c) => SubmitFormat.number(c.text);
+    List<Map<String, Object?>> irigasi(List<ManfaatItem> list) => [
+      for (final item in list)
+        {'nama_daerah_irigasi': item.nama, 'luas_daerah_irigasi': item.nilai},
+    ];
+    final lainnya = SubmitFormat.text(fungsiLain.text);
+    return {
+      'nama_infrastruktur': t(namaInfrastruktur),
+      'kode_bmn': t(kodeBmn),
+      'status_bangunan': statusBangunan,
+      'tahun_pembangunan': t(tahunMulai),
+      'tahun_selesai_pembangunan': t(tahunSelesai),
+      'status_operasi': statusOperasi,
+      'status_infrastruktur': statusKondisi,
+      'status_pemeliharaan': statusPemeliharaan,
+      'op_oleh': diopkanOleh,
+      'tanggal_mulai_beroperasi': SubmitFormat.dmyDash(tglMulaiOperasi),
+      'data_tagging': taggingProject == null ? null : [taggingProject],
+      'deskripsi_aset': t(deskripsiAset),
+      'latitude': n(lat),
+      'longitude': n(lng),
+      'balai_id': balaiId,
+      'wilayah_sungai': namaWs,
+      'daerah_aliran_sungai': namaDas,
+      'kewenangan': kewenangan,
+      'lintas_kewenangan': lintasKewenangan,
+      'provinsi': provinsi,
+      'kota_kabupaten': kota,
+      'kecamatan': kecamatan,
+      'kelurahan': kelurahan,
+      'keterangan_lokasi': t(ketLokasi),
+      'data_teknis': {
+        'type': tipeEmbung,
+        'keterangan_type': t(ketTipe),
+        'jenis': infoEmbung,
+        'sumber_air': sumberAir,
+        'tinggi_m': n(tinggi),
+        'panjang_tubuh_m': n(panjangTubuh),
+        'kapasitas_volume_m3': n(kapasitas),
+        'elevasi_dasar_sungai_hilir_mdpl': n(elevDasarHilir),
+        'elevasi_dasar_pondasi_mdpl': n(elevDasarPondasi),
+        'luas_genangan_ha': n(luasGenangan),
+        'elevasi_puncak_mdpl': n(elevPuncak),
+        'lebar_puncak_m': n(lebarPuncak),
+        'panjang_puncak_m': n(panjangPuncak),
+        'kemiringan_lereng_hulu': t(lerengHulu),
+        'kemiringan_lereng_hilir': t(lerengHilir),
+      },
+      'data_inlet_outlet': {
+        'inlet': {
+          'jumlah_anak_sungai': n(jmlAnakSungai),
+          'jumlah_mata_air': n(jmlMataAir),
+        },
+        'outlet': {
+          'jenis_pintu': jenisPintu == null ? null : [jenisPintu],
+          'jumlah': n(jmlOutlet),
+        },
+      },
+      'data_konservasi': {
+        'elevasi_muka_air_banjir_mdpl': n(mab),
+        'elevasi_muka_air_normal_mdpl': n(man),
+        'elevasi_muka_air_minimal_mdpl': n(mam),
+        'volume_tampungan_muka_air_banjir_m3': n(volMab),
+        'volume_tampungan_muka_air_normal_m3': n(volMan),
+        'volume_tampungan_muka_air_minimal_m3': n(volMam),
+      },
+      'data_pelimpah': {
+        'type': tipePelimpah,
+        'elevasi_mercu_mdpl': n(elevMercu),
+        'panjang_mercu_m': n(panjangMercu),
+      },
+      'data_manfaat': {
+        'irigasi_ha': n(irigasiHa),
+        'sumber_penyediaan_air_baku_liter_detik': n(airBakuLdt),
+        'ternak': manfaatTernak,
+        'pariwisata': manfaatPariwisata,
+        'perikanan': manfaatPerikanan,
+        'lainnya': lainnya != null,
+        'lainnya_keterangan': lainnya,
+        'irigasi_baku': irigasi(irigasiBaku),
+        'irigasi_potensial': irigasi(irigasiPotensial),
+        'irigasi_fungsional': irigasi(irigasiFungsional),
+        'air_baku': [
+          for (final item in layananAirBaku)
+            {
+              'layanan_nama_air_baku': item.nama,
+              'layanan_debit_air_baku': item.nilai,
+            },
+        ],
+      },
+      'data_konstruksi': {
+        'konsultan_desain': t(konsultanDesain),
+        'tanggal_desain': SubmitFormat.dmyDash(tglDesain),
+        'tanggal_pelaksanaan_desain': t(pelaksanaDesain),
+        'konsultan_supervisi': t(supervisi),
+        'kontraktor': t(kontraktor),
+        'biaya': n(biaya),
+        'tanggal_masa_pelaksanaan': SubmitFormat.dmyDash(tglPelaksanaan),
+        'tanggal_konstruksi': SubmitFormat.dmyDash(tglKonstruksi),
+        'tanggal_peresmian': SubmitFormat.dmyDash(tglPeresmian),
+        'tahun_rehab_terakhir': t(tahunRehab),
+      },
+    };
+  }
+
   @override
   void dispose() {
     for (final c in [
@@ -308,15 +497,12 @@ class EmbungFormProvider extends ChangeNotifier with DokumenMixin {
   }
 }
 
-/// Re-export opsi umum agar step embung tidak import provider intake langsung.
+/// Alias lama untuk step embung (sekarang memakai opsi website).
 class EmbungCommon {
   EmbungCommon._();
-  static const statusOperasi = IntakeOptions.statusOperasi;
-  static const tagging = IntakeOptions.taggingProject;
-  static const balai = IntakeOptions.namaBalai;
-  static const ws = IntakeOptions.namaWs;
-  static const das = IntakeOptions.namaDas;
-  static const kewenangan = IntakeOptions.kewenangan;
-  static const lintas = IntakeOptions.lintasKewenangan;
-  static const opOleh = IntakeOptions.diopkanOleh;
+  static const statusOperasi = EmbungOptions.statusOperasi;
+  static const tagging = EmbungOptions.tagging;
+  static const kewenangan = EmbungOptions.kewenangan;
+  static const lintas = EmbungOptions.lintasKewenangan;
+  static const opOleh = EmbungOptions.opOleh;
 }

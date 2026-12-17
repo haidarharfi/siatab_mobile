@@ -54,34 +54,66 @@ class AssetLocalStore {
     AssetCategory category,
   ) async {
     final db = await _database.database;
-    final result = await db.query(
-      _table,
-      columns: ['payload'],
-      where: 'scope = ? AND category = ?',
-      whereArgs: [scope, category.name],
-      limit: 1,
-    );
-    if (result.isEmpty) return const [];
-    return _decodeRows(result.first['payload'] as String?);
+    final payload = await _readPayload(db, scope, category.name);
+    return _decodeRows(payload);
   }
 
   Future<Map<AssetCategory, List<Map<String, dynamic>>>> readAll(
     String scope,
   ) async {
     final db = await _database.database;
+    // Jangan SELECT payload sekaligus: payload kategori besar (mis. Embung
+    // saat login) bisa melebihi batas CursorWindow Android (~2 MB) sehingga
+    // seluruh query gagal. Ambil daftar kategorinya dulu, lalu baca per bagian.
     final result = await db.query(
       _table,
-      columns: ['category', 'payload'],
+      columns: ['category'],
       where: 'scope = ?',
       whereArgs: [scope],
     );
     final rows = <AssetCategory, List<Map<String, dynamic>>>{};
     for (final row in result) {
-      final category = _categoryFromName(row['category'] as String?);
-      if (category == null) continue;
-      rows[category] = await _decodeRows(row['payload'] as String?);
+      final name = row['category'] as String?;
+      final category = _categoryFromName(name);
+      if (category == null || name == null) continue;
+      try {
+        final payload = await _readPayload(db, scope, name);
+        rows[category] = await _decodeRows(payload);
+      } catch (_) {
+        // Satu kategori rusak tidak boleh menggagalkan cache lainnya.
+      }
     }
     return rows;
+  }
+
+  /// Panjang tiap potongan (karakter). 256K karakter tetap < 1 MB walau
+  /// berisi karakter UTF-8 multi-byte, aman di bawah batas CursorWindow.
+  static const _chunkChars = 256 * 1024;
+
+  Future<String?> _readPayload(
+    Database db,
+    String scope,
+    String category,
+  ) async {
+    final meta = await db.rawQuery(
+      'SELECT length(payload) AS len FROM $_table '
+      'WHERE scope = ? AND category = ? LIMIT 1',
+      [scope, category],
+    );
+    if (meta.isEmpty) return null;
+    final length = meta.first['len'];
+    if (length is! int || length <= 0) return null;
+    final buffer = StringBuffer();
+    for (var start = 1; start <= length; start += _chunkChars) {
+      final part = await db.rawQuery(
+        'SELECT substr(payload, ?, ?) AS part FROM $_table '
+        'WHERE scope = ? AND category = ? LIMIT 1',
+        [start, _chunkChars, scope, category],
+      );
+      if (part.isEmpty) break;
+      buffer.write(part.first['part'] as String? ?? '');
+    }
+    return buffer.toString();
   }
 
   Future<DateTime?> lastUpdated(String scope) async {

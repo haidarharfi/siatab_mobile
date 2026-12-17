@@ -133,20 +133,23 @@ class _SplashScreenState extends State<SplashScreen>
                                       // terangkat (pop up) dari latar.
                                       shadows: [
                                         Shadow(
-                                          color: AuthColors.navyDark
-                                              .withValues(alpha: 0.95),
+                                          color: AuthColors.navyDark.withValues(
+                                            alpha: 0.95,
+                                          ),
                                           offset: const Offset(0, 1.5),
                                           blurRadius: 2,
                                         ),
                                         Shadow(
-                                          color: AuthColors.navyDark
-                                              .withValues(alpha: 0.75),
+                                          color: AuthColors.navyDark.withValues(
+                                            alpha: 0.75,
+                                          ),
                                           offset: const Offset(0, 4),
                                           blurRadius: 8,
                                         ),
                                         Shadow(
-                                          color: AuthColors.navyDark
-                                              .withValues(alpha: 0.5),
+                                          color: AuthColors.navyDark.withValues(
+                                            alpha: 0.5,
+                                          ),
                                           blurRadius: 18,
                                         ),
                                       ],

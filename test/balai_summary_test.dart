@@ -3,40 +3,40 @@ import 'package:siatab_mobile/models/balai_summary.dart';
 import 'package:siatab_mobile/models/water_asset.dart';
 
 void main() {
-  test('classifies operational status into simplified Aktif and Belum Aktif groups', () {
-    expect(
-      BalaiSummary.classifyOperational('Operasi'),
-      OperationalGroup.aktif,
-    );
-    expect(
-      BalaiSummary.classifyOperational('Aktif'),
-      OperationalGroup.aktif,
-    );
-    expect(
-      BalaiSummary.classifyOperational('Tidak Operasi'),
-      OperationalGroup.belumAktif,
-    );
-    expect(
-      BalaiSummary.classifyOperational('Belum Operasi'),
-      OperationalGroup.belumAktif,
-    );
-    expect(
-      BalaiSummary.classifyOperational('Rusak'),
-      OperationalGroup.belumAktif,
-    );
-    expect(
-      BalaiSummary.classifyOperational('Rehabilitasi'),
-      OperationalGroup.belumAktif,
-    );
-    expect(
-      BalaiSummary.classifyOperational('Data Lama'),
-      OperationalGroup.belumAktif,
-    );
-    expect(
-      BalaiSummary.classifyOperational(null),
-      OperationalGroup.belumAktif,
-    );
-  });
+  test(
+    'classifies operational status into simplified Aktif and Belum Aktif groups',
+    () {
+      expect(
+        BalaiSummary.classifyOperational('Operasi'),
+        OperationalGroup.aktif,
+      );
+      expect(BalaiSummary.classifyOperational('Aktif'), OperationalGroup.aktif);
+      expect(
+        BalaiSummary.classifyOperational('Tidak Operasi'),
+        OperationalGroup.belumAktif,
+      );
+      expect(
+        BalaiSummary.classifyOperational('Belum Operasi'),
+        OperationalGroup.belumAktif,
+      );
+      expect(
+        BalaiSummary.classifyOperational('Rusak'),
+        OperationalGroup.belumAktif,
+      );
+      expect(
+        BalaiSummary.classifyOperational('Rehabilitasi'),
+        OperationalGroup.belumAktif,
+      );
+      expect(
+        BalaiSummary.classifyOperational('Data Lama'),
+        OperationalGroup.belumAktif,
+      );
+      expect(
+        BalaiSummary.classifyOperational(null),
+        OperationalGroup.belumAktif,
+      );
+    },
+  );
 
   test('aggregates per balai including sumur debit and fungsi counts', () {
     final assets = <WaterAsset>[

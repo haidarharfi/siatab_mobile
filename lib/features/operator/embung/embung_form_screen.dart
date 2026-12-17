@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/widgets/app_success_overlay.dart';
+import '../../../data/master_data_repository.dart';
 import '../../../data/auth_service.dart';
 import '../shared/form_design.dart';
 import '../shared/operator_form_scaffold.dart';
+import '../shared/submit_flow.dart';
 import 'embung_form_provider.dart';
 import 'steps/embung_step1_info.dart';
 import 'steps/embung_step2_teknis.dart';
@@ -72,17 +73,14 @@ class _EmbungFormScreenState extends State<EmbungFormScreen>
 
   Future<void> _simpan() async {
     if (!_validasiSemua()) return;
-    final docs = context.read<EmbungFormProvider>().dokumenTotal;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Draft Embung tersimpan di HP ($docs berkas, belum kirim ke server).',
-        ),
-      ),
+    final form = context.read<EmbungFormProvider>();
+    final master = context.read<MasterDataRepository>();
+    await kirimKeServer(
+      context,
+      label: 'Embung',
+      model: 'embung',
+      buildPayload: () => form.toSubmitPayload(master),
     );
-    await showSuccessOverlay(context, message: 'Draft Embung tersimpan');
-    if (!mounted) return;
-    Navigator.of(context).maybePop();
   }
 
   Future<void> _batal() async {

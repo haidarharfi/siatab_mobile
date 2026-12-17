@@ -36,7 +36,7 @@ class SumurStep5Lain extends StatelessWidget {
           children: [
             OpDropdown(
               label: 'Baku Mutu Air',
-              items: const ['Kelas I', 'Kelas II', 'Kelas III', 'Kelas IV'],
+              items: SumurOptions.bakuMutu,
               value: form.bakuMutu,
               onChanged: (v) => form.setDropdown(() => form.bakuMutu = v),
             ),

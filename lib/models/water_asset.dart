@@ -29,7 +29,7 @@ extension AssetCategoryInfo on AssetCategory {
     AssetCategory.mataAir => '/api/v2/private/mataAir/',
     AssetCategory.intakeSungai => '/api/v2/private/sungai/',
     AssetCategory.pahAbsah => '/api/v2/private/penampunganAirHujan/',
-    AssetCategory.embung => '/api/v2/private/embung',
+    AssetCategory.embung => '/api/data/embung',
   };
 
   String get publicApiPath => switch (this) {
@@ -149,6 +149,39 @@ class WaterAsset {
   /// Persentase kelengkapan data (0-100).
   final double? dataFilled;
 
+  /// Salinan dengan status/percakapan verifikasi baru (setelah verifikasi).
+  WaterAsset withVerification({
+    required String? verifyStatus,
+    required int verifyNoteCount,
+  }) => WaterAsset(
+    id: id,
+    category: category,
+    name: name,
+    lat: lat,
+    lng: lng,
+    statusOperasi: statusOperasi,
+    debit: debit,
+    debitPompa: debitPompa,
+    luasLayananAwal: luasLayananAwal,
+    luasLayananSaatIni: luasLayananSaatIni,
+    manfaatJiwa: manfaatJiwa,
+    provinsi: provinsi,
+    kota: kota,
+    kecamatan: kecamatan,
+    kelurahan: kelurahan,
+    balai: balai,
+    fotoUrl: fotoUrl,
+    namaSistem: namaSistem,
+    kodeSumur: kodeSumur,
+    fungsiSumur: fungsiSumur,
+    namaCat: namaCat,
+    verifyStatus: verifyStatus,
+    verifyNoteCount: verifyNoteCount,
+    kodeIntegrasi: kodeIntegrasi,
+    dataFilled: dataFilled,
+    volumeM3: volumeM3,
+  );
+
   String get alamat {
     final parts = [
       kelurahan,
@@ -169,9 +202,12 @@ class WaterAsset {
       !(lat == 0 && lng == 0);
 
   /// Pemetaan 3 badge standar: Terverifikasi / Verifikasi Ulang / Belum.
-  VerifyKind get verifyKind {
-    final s = (verifyStatus ?? '').trim().toLowerCase();
-    if (s.isEmpty) return VerifyKind.unverified;
+  VerifyKind get verifyKind => verifyKindOf(verifyStatus);
+
+  static VerifyKind verifyKindOf(String? status) {
+    final s = (status ?? '').trim().toLowerCase();
+    // "belum terverifikasi" juga mengandung kata "terverifikasi".
+    if (s.isEmpty || s.contains('belum')) return VerifyKind.unverified;
     if (s.contains('ulang') || s.contains('revisi') || s.contains('perbaiki')) {
       return VerifyKind.reverify;
     }
