@@ -240,10 +240,26 @@ void main() {
       );
       expect(find.text('Sumur'), findsNWidgets(2)); // filter chip + legend row
 
-      // Deselect Sumur -> back to hidden markers.
+      // Multi-select: add Mata Air -> both categories stay selected.
+      await tester.tap(find.text('Mata Air'));
+      await tester.pump();
+      expect(find.text('Sumur'), findsNWidgets(2)); // chip + legend
+      expect(find.text('Mata Air'), findsNWidgets(2)); // chip + legend
+
+      // Deselect Sumur -> only Mata Air remains selected.
       await tester.tap(find.text('Sumur').first);
       await tester.pump();
       expect(find.text('Sumur'), findsOneWidget);
+      expect(find.text('Mata Air'), findsNWidgets(2));
+
+      // Deselect Mata Air -> back to hidden markers and hint reappears.
+      await tester.tap(find.text('Mata Air').first);
+      await tester.pump();
+      expect(find.text('Mata Air'), findsOneWidget);
+      expect(
+        find.text('Pilih kategori di atas untuk menampilkan titik di peta'),
+        findsOneWidget,
+      );
 
       // Trigger BWS filter, verify chip + full legend show, then clear via manual open.
       shell.openMapForBalai('BWS X');

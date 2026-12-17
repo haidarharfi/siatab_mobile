@@ -82,7 +82,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   Animation<double>? _zoomAnimation;
   AnimationController? _moveAnimController;
 
-  AssetCategory? _filter;
+  final Set<AssetCategory> _selectedCategories = <AssetCategory>{};
   late final ShellController _shellController;
   String? _balaiFilter;
   String? _pendingBalaiFit;
@@ -102,7 +102,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   bool _measuring = false;
   LatLng? _measureStart;
   final List<(LatLng, LatLng)> _measureLines = [];
-  BaseMapStyle _baseMapStyle = BaseMapStyle.street;
+  BaseMapStyle _baseMapStyle = BaseMapStyle.satellite;
   bool _satelliteLabels = true;
   LatLngBounds? _viewportPaddedBounds;
   double _lastViewportZoom = _indonesiaZoom;
@@ -273,7 +273,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       _lastManualMapRequestId = manualRequestId;
       setState(() {
         _balaiFilter = balai;
-        _filter = null;
+        _selectedCategories.clear();
         _mode = _MapMode.assets;
         _showCategoryHint = false;
       });
@@ -287,8 +287,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       _pendingBalaiFit = null;
       setState(() {
         _balaiFilter = null;
-        if (hadBalai) _filter = null;
-        if (_filter == null) _showCategoryHint = true;
+        if (hadBalai) _selectedCategories.clear();
+        if (_selectedCategories.isEmpty) _showCategoryHint = true;
       });
       if (hadBalai && !_resolvingInitialView) {
         _animatedMoveTo(_indonesiaCenter, _indonesiaZoom);
@@ -299,9 +299,27 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     if (balai != _balaiFilter) {
       setState(() {
         _balaiFilter = balai;
-        if (balai == null && _filter == null) _showCategoryHint = true;
+        if (balai == null && _selectedCategories.isEmpty) {
+          _showCategoryHint = true;
+        }
       });
     }
+  }
+
+  void _toggleCategory(AssetCategory category) {
+    setState(() {
+      if (!_selectedCategories.remove(category)) {
+        _selectedCategories.add(category);
+      }
+    });
+  }
+
+  void _clearCategoryFilter() {
+    if (_selectedCategories.isEmpty) return;
+    setState(() {
+      _selectedCategories.clear();
+      _showCategoryHint = true;
+    });
   }
 
   void _fitToBalai(String? balai) {
@@ -613,7 +631,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       _boundaryFeatures.clear();
       _boundaryLoading.clear();
       _boundaryError = null;
-      _filter = null;
+      _selectedCategories.clear();
       _balaiFilter = null;
       _showFilterBar = true;
       _showCategoryHint = true;
@@ -623,7 +641,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       _measureLines.clear();
       _mode = _MapMode.assets;
       _gemsSensorFilter = null;
-      _baseMapStyle = BaseMapStyle.street;
+      _baseMapStyle = BaseMapStyle.satellite;
       _satelliteLabels = true;
       _nearbyCenterPoint = null;
       _nearbyMatches = const [];
@@ -1398,12 +1416,18 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         .where((a) => a.hasValidCoordinates)
         .where((a) => balaiFilter == null || _matchesBalai(a, balaiFilter))
         .toList();
+    final selectedCategories = _selectedCategories;
     final showAssets =
-        _mode == _MapMode.assets && (balaiFilter != null || _filter != null);
+        _mode == _MapMode.assets &&
+        (balaiFilter != null || selectedCategories.isNotEmpty);
     final assets = !showAssets
         ? <WaterAsset>[]
         : allAssets
-              .where((a) => _filter == null || a.category == _filter)
+              .where(
+                (a) =>
+                    selectedCategories.isEmpty ||
+                    selectedCategories.contains(a.category),
+              )
               .toList();
     final gemsWells = _visibleGemsWells;
     final gemsFavorites = context.watch<GemsFavoritesStore>();
@@ -1827,10 +1851,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                         duration: const Duration(milliseconds: 220),
                         opacity: _showFilterBar ? 1 : 0,
                         child: _FilterBar(
-                          value: _filter,
+                          value: _selectedCategories,
                           balaiName: _balaiFilter,
                           onClearBalai: _shellController.clearBalaiFilter,
-                          onChanged: (value) => setState(() => _filter = value),
+                          onToggle: _toggleCategory,
+                          onReset: _clearCategoryFilter,
                         ),
                       ),
                     ),
@@ -1923,7 +1948,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                           ),
                           const SizedBox(height: 8),
                         ],
-                        if (_filter == null &&
+                        if (_selectedCategories.isEmpty &&
                             _balaiFilter == null &&
                             _showCategoryHint) ...[
                           const _SelectCategoryHint(),
@@ -1969,11 +1994,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                 else if (_mode == _MapMode.assets &&
                     !hasNearbyOverlay &&
                     !hasRouteOverlay &&
-                    (_filter != null || _balaiFilter != null))
+                    (_selectedCategories.isNotEmpty ||
+                        _balaiFilter != null))
                   Positioned(
                     left: 16,
                     bottom: 16,
-                    child: _Legend(filter: _filter),
+                    child: _Legend(selected: _selectedCategories),
                   ),
                 if (hasNearbyOverlay)
                   Positioned(
@@ -2967,13 +2993,15 @@ class _MapPin extends StatelessWidget {
 class _FilterBar extends StatelessWidget {
   const _FilterBar({
     required this.value,
-    required this.onChanged,
+    required this.onToggle,
+    this.onReset,
     this.balaiName,
     this.onClearBalai,
   });
 
-  final AssetCategory? value;
-  final ValueChanged<AssetCategory?> onChanged;
+  final Set<AssetCategory> value;
+  final ValueChanged<AssetCategory> onToggle;
+  final VoidCallback? onReset;
   final String? balaiName;
   final VoidCallback? onClearBalai;
 
@@ -3044,6 +3072,10 @@ class _FilterBar extends StatelessWidget {
               ),
               const SizedBox(width: 4),
             ],
+            if (value.isNotEmpty) ...[
+              _resetChip(),
+              const SizedBox(width: 4),
+            ],
             for (final category in AssetCategory.values)
               _chip(context, category.label, category),
           ],
@@ -3052,12 +3084,37 @@ class _FilterBar extends StatelessWidget {
     );
   }
 
-  Widget _chip(BuildContext context, String label, AssetCategory category) {
-    final selected = value == category;
+  Widget _resetChip() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: GestureDetector(
-        onTap: () => onChanged(selected ? null : category),
+        onTap: onReset,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceAlt,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Text(
+            'Reset (${value.length})',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF4C6470),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(BuildContext context, String label, AssetCategory category) {
+    final selected = value.contains(category);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: GestureDetector(
+        onTap: () => onToggle(category),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 14),
@@ -3080,13 +3137,15 @@ class _FilterBar extends StatelessWidget {
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend({this.filter});
+  const _Legend({this.selected = const <AssetCategory>{}});
 
-  final AssetCategory? filter;
+  final Set<AssetCategory> selected;
 
   @override
   Widget build(BuildContext context) {
-    final categories = filter == null ? AssetCategory.values : [filter!];
+    final categories = selected.isEmpty
+        ? AssetCategory.values
+        : AssetCategory.values.where(selected.contains).toList();
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

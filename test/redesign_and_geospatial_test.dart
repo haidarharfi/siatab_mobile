@@ -573,6 +573,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
+      // Default basemap is satellite.
+      expect(find.byKey(const ValueKey('basemap-satellite')), findsOneWidget);
+
       // Expand map tools and tap the basemap layer button.
       await tester.tap(find.byIcon(Icons.chevron_left_rounded));
       await tester.pumpAndSettle();
@@ -584,7 +587,16 @@ void main() {
       expect(find.text('Satelit'), findsOneWidget);
       expect(find.text('Topografi'), findsOneWidget);
 
-      // Switch to Satelit -> reveals Label Wilayah & Jalan toggle and updates TileLayer.
+      // Satelit is selected by default -> label toggle is already visible.
+      expect(find.text('Label Wilayah & Jalan'), findsOneWidget);
+
+      // Switch to Standar -> label toggle hides and TileLayer updates.
+      await tester.tap(find.text('Standar'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('basemap-street')), findsOneWidget);
+      expect(find.text('Label Wilayah & Jalan'), findsNothing);
+
+      // Switch back to Satelit -> reveals Label Wilayah & Jalan toggle.
       await tester.tap(find.text('Satelit'));
       await tester.pumpAndSettle();
       expect(find.text('Label Wilayah & Jalan'), findsOneWidget);
