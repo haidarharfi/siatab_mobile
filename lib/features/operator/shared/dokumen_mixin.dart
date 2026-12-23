@@ -32,11 +32,15 @@ mixin DokumenMixin on ChangeNotifier {
 
   bool dokumenLoading = false;
 
+  static const minimalDokumen = 1;
+
   int get dokumenKategoriTerisi =>
       dokumen.values.where((list) => list.isNotEmpty).length;
 
   int get dokumenTotal =>
       dokumen.values.fold(0, (sum, list) => sum + list.length);
+
+  bool get dokumenMemenuhiMinimal => dokumenTotal >= minimalDokumen;
 
   /// Koordinat untuk watermark — diimplementasikan host dari field lat/lng.
   double? get latNum;

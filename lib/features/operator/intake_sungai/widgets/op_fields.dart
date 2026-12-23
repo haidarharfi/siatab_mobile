@@ -216,7 +216,9 @@ class OpTextField extends StatelessWidget {
       validator:
           validator ??
           (required
-              ? (v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null
+              ? (v) => (v == null || v.trim().isEmpty)
+                    ? '$label wajib diisi.'
+                    : null
               : null),
     );
   }
@@ -281,7 +283,7 @@ class OpDropdown extends StatelessWidget {
       ],
       onChanged: enabled ? onChanged : null,
       validator: required
-          ? (v) => (v == null || v.isEmpty) ? 'Wajib dipilih' : null
+          ? (v) => (v == null || v.isEmpty) ? '$label wajib dipilih.' : null
           : null,
     );
   }

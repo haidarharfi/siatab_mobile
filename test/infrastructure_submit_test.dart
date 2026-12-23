@@ -204,7 +204,7 @@ void main() {
       expect(result.id, 77);
     });
 
-    test('422 shows server validation messages', () {
+    test('422 shows server validation messages with field and tab', () {
       final result = InfrastructureSubmitService.parseResponse(
         422,
         jsonEncode({
@@ -213,10 +213,47 @@ void main() {
             'nama_cat': ['Kolom Nama CAT Harap Diisi'],
           },
         }),
+        model: 'sumur',
       );
       expect(result.success, isFalse);
-      expect(result.message, contains('Kolom Nama CAT Harap Diisi'));
+      expect(result.message, contains('Tab "Info Dasar"'));
+      expect(result.message, contains('Nama CAT wajib diisi.'));
+      expect(result.message, isNot(contains('Kolom Nama CAT')));
       expect(result.fieldErrors.keys, contains('nama_cat'));
+    });
+
+    test('raw server validation message is translated to a friendly field', () {
+      final result = InfrastructureSubmitService.parseResponse(
+        400,
+        jsonEncode({
+          'message':
+              'Data sumur tidak valid. Bagian tidak terdeteksi > '
+              'keterangan_operasi: Kolom operasi harap diisi.',
+        }),
+        model: 'sumur',
+      );
+      expect(result.success, isFalse);
+      expect(result.message, contains('Periksa kembali isian berikut'));
+      expect(result.message, contains('Tab "Info Dasar"'));
+      expect(result.message, contains('Keterangan Operasi wajib diisi.'));
+      expect(result.message, isNot(contains('keterangan_operasi')));
+      expect(result.message, isNot(contains('tidak terdeteksi')));
+    });
+
+    test('422 nested field names mention the correct tab and label', () {
+      final result = InfrastructureSubmitService.parseResponse(
+        422,
+        jsonEncode({
+          'errors': {
+            'detail.teknis.jenis_pipa': ['Kolom ini wajib diisi'],
+            'detail.kondisi.sumur.kondisi': ['Kolom ini wajib diisi'],
+          },
+        }),
+        model: 'sumur',
+      );
+      expect(result.message, contains('Tab "Teknis" — Jenis Pipa'));
+      expect(result.message, contains('Tab "Kondisi" — Kondisi Sumur'));
+      expect(result.message, isNot(contains('detail.')));
     });
 
     test('403 explains missing permission', () {

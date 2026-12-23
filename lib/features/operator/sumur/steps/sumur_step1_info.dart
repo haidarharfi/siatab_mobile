@@ -84,7 +84,10 @@ class SumurStep1Info extends StatelessWidget {
             OpTextField(
               label: 'Keterangan Operasi',
               controller: form.keteranganOperasi,
+              required: true,
               maxLines: 3,
+              hint: 'Wajib diisi. Tulis "-" bila tidak ada keterangan',
+              info: FieldInfo.keteranganOperasi,
             ),
             OpDropdown(
               label: 'Tagging Project',

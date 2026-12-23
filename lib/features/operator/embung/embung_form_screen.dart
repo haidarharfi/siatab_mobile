@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../data/master_data_repository.dart';
 import '../../../data/auth_service.dart';
 import '../shared/form_design.dart';
+import '../shared/form_validation.dart';
 import '../shared/operator_form_scaffold.dart';
 import '../shared/submit_flow.dart';
 import 'embung_form_provider.dart';
@@ -45,38 +46,50 @@ class _EmbungFormScreenState extends State<EmbungFormScreen>
   bool get _isFirst => _tabController.index == 0;
 
   void _lanjut() {
-    if (_formKeys[_tabController.index].currentState?.validate() ?? false) {
-      _tabController.animateTo(_tabController.index + 1);
-    } else {
+    final tab = _tabController.index;
+    final invalid = firstInvalidField(_formKeys[tab]);
+    if (invalid != null) {
+      revealInvalidField(invalid);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Lengkapi field bertanda * sebelum lanjut.'),
-        ),
+        SnackBar(content: Text(invalidTabMessage(_tabs[tab], invalid))),
       );
+      return;
     }
+    _tabController.animateTo(tab + 1);
   }
 
   bool _validasiSemua() {
-    var valid = true;
-    for (final key in _formKeys) {
-      if (!(key.currentState?.validate() ?? false)) valid = false;
+    for (var i = 0; i < _formKeys.length; i++) {
+      final invalid = firstInvalidField(_formKeys[i]);
+      if (invalid != null) {
+        _tabController.animateTo(i);
+        revealInvalidField(invalid);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(invalidTabMessage(_tabs[i], invalid))),
+        );
+        return false;
+      }
     }
-    if (!valid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Masih ada field wajib yang kosong. Periksa tiap tab.'),
-        ),
-      );
-    }
-    return valid;
+    return true;
   }
 
-  Future<void> _simpan() async {
+  Future<void> _simpan(BuildContext providerContext) async {
+    final form = providerContext.read<EmbungFormProvider>();
     if (!_validasiSemua()) return;
-    final form = context.read<EmbungFormProvider>();
-    final master = context.read<MasterDataRepository>();
+    if (!form.dokumenMemenuhiMinimal) {
+      _tabController.animateTo(_formKeys.length - 1);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Lampirkan minimal 1 file dokumentasi (mis. Aset Foto) di tab "${_tabs.last}".',
+          ),
+        ),
+      );
+      return;
+    }
+    final master = providerContext.read<MasterDataRepository>();
     await kirimKeServer(
-      context,
+      providerContext,
       label: 'Embung',
       model: 'embung',
       buildPayload: () => form.toSubmitPayload(master),
@@ -138,7 +151,7 @@ class _EmbungFormScreenState extends State<EmbungFormScreen>
           isLast: _isLast,
           onBack: () => _tabController.animateTo(_tabController.index - 1),
           onNext: _lanjut,
-          onSave: _simpan,
+          onSave: () => _simpan(context),
           onCancel: _batal,
           accent: FormDesign.embung,
           progressColor: FormDesign.progressAmber,

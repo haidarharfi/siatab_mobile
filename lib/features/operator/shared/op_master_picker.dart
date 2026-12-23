@@ -49,7 +49,9 @@ class OpMasterPicker extends StatelessWidget {
       key: ValueKey('$label:$value'),
       initialValue: value,
       validator: required
-          ? (_) => (value == null || value!.isEmpty) ? 'Wajib dipilih' : null
+          ? (_) => (value == null || value!.isEmpty)
+                ? '$label wajib dipilih.'
+                : null
           : null,
       builder: (field) => InkWell(
         onTap: enabled ? () => _open(context) : null,

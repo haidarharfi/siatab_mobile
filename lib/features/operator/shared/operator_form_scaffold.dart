@@ -146,10 +146,10 @@ class OperatorFormScaffold extends StatelessWidget {
           ),
         ),
       ),
-      body: TabBarView(
-        controller: tabController,
-        physics: const NeverScrollableScrollPhysics(),
-        children: tabBodies,
+      body: AnimatedBuilder(
+        animation: tabController,
+        builder: (context, _) =>
+            IndexedStack(index: tabController.index, children: tabBodies),
       ),
       bottomNavigationBar: SafeArea(
         child: Container(

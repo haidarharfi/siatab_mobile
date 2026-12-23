@@ -22,4 +22,8 @@ class FieldInfo {
       'Boleh dikosongkan.';
 
   static const latitude = 'Contoh penulisan decimal degree, mis. -6.200000';
+
+  static const keteranganOperasi =
+      'Jelaskan keterangan/status pengoperasian infrastruktur. Wajib diisi; '
+      'tulis "-" bila tidak ada keterangan tambahan.';
 }

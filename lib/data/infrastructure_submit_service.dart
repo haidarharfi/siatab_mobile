@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import 'auth_service.dart';
+import 'operator_field_labels.dart';
 
 /// Hasil kirim data infrastruktur baru.
 class SubmitResult {
@@ -106,7 +107,7 @@ class InfrastructureSubmitService {
       client.close();
     }
 
-    return parseResponse(response.statusCode, response.body);
+    return parseResponse(response.statusCode, response.body, model: model);
   }
 
   /// Field form → string multipart, mengikuti website: nilai null dilewati,
@@ -152,7 +153,7 @@ class InfrastructureSubmitService {
   }
 
   @visibleForTesting
-  static SubmitResult parseResponse(int status, String body) {
+  static SubmitResult parseResponse(int status, String body, {String? model}) {
     Object? decoded;
     try {
       decoded = jsonDecode(body);
@@ -190,21 +191,16 @@ class InfrastructureSubmitService {
           ];
         });
       }
-      final all = errors.values.expand((m) => m).toList();
-      final shown = all.take(5).join('\n');
-      final more = all.length > 5 ? '\n(+${all.length - 5} lainnya)' : '';
-      final first = shown.isEmpty ? '' : '$shown$more';
-      return SubmitResult.failed(
-        first.isNotEmpty
-            ? 'Data belum lengkap/valid:\n$first'
-            : (serverMessage.isNotEmpty
-                  ? serverMessage
-                  : 'Data belum lengkap atau tidak valid.'),
+      final message = friendlyOperatorErrorMessage(
+        model,
+        serverMessage,
         fieldErrors: errors,
       );
+      return SubmitResult.failed(message, fieldErrors: errors);
     }
 
     final message = switch (status) {
+      400 => friendlyOperatorErrorMessage(model, serverMessage),
       401 => 'Sesi login berakhir. Silakan login ulang lalu kirim lagi.',
       403 =>
         'Akun Anda tidak punya izin menambah data ini. '

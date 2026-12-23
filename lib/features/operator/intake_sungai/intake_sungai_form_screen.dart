@@ -6,6 +6,7 @@ import '../../../data/region_repository.dart';
 import '../shared/submit_flow.dart';
 import '../../../data/auth_service.dart';
 import '../shared/form_design.dart';
+import '../shared/form_validation.dart';
 import '../shared/operator_form_scaffold.dart';
 import 'intake_form_provider.dart';
 import 'steps/step1_info_dasar.dart';
@@ -53,42 +54,51 @@ class _IntakeSungaiFormScreenState extends State<IntakeSungaiFormScreen>
   bool get _isFirst => _tabController.index == 0;
 
   void _lanjut() {
-    final key = _formKeys[_tabController.index];
-    if (!(key.currentState?.validate() ?? false)) {
+    final tab = _tabController.index;
+    final invalid = firstInvalidField(_formKeys[tab]);
+    if (invalid != null) {
+      revealInvalidField(invalid);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Lengkapi field bertanda * sebelum lanjut.'),
+        SnackBar(content: Text(invalidTabMessage(_tabs[tab], invalid))),
+      );
+      return;
+    }
+    _tabController.animateTo(tab + 1);
+  }
+
+  bool _validasiSemua() {
+    for (var i = 0; i < _formKeys.length; i++) {
+      final invalid = firstInvalidField(_formKeys[i]);
+      if (invalid != null) {
+        _tabController.animateTo(i);
+        revealInvalidField(invalid);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(invalidTabMessage(_tabs[i], invalid))),
+        );
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> _simpan(BuildContext providerContext) async {
+    final form = providerContext.read<IntakeFormProvider>();
+    if (!_validasiSemua()) return;
+    if (!form.dokumenMemenuhiMinimal) {
+      _tabController.animateTo(_formKeys.length - 1);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Lampirkan minimal 1 file dokumentasi (mis. Aset Foto) di tab "${_tabs.last}".',
+          ),
         ),
       );
       return;
     }
-    _tabController.animateTo(_tabController.index + 1);
-  }
-
-  bool _validasiSemua() {
-    var valid = true;
-    for (final key in _formKeys) {
-      if (!(key.currentState?.validate() ?? false)) valid = false;
-    }
-    if (!valid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Masih ada field wajib yang kosong. Periksa tiap langkah.',
-          ),
-        ),
-      );
-    }
-    return valid;
-  }
-
-  Future<void> _simpan() async {
-    if (!_validasiSemua()) return;
-    final form = context.read<IntakeFormProvider>();
-    final master = context.read<MasterDataRepository>();
-    final regions = context.read<RegionRepository>();
+    final master = providerContext.read<MasterDataRepository>();
+    final regions = providerContext.read<RegionRepository>();
     await kirimKeServer(
-      context,
+      providerContext,
       label: 'Intake Sungai',
       model: 'sungai',
       buildPayload: () => form.toSubmitPayload(master, regions),
@@ -151,7 +161,7 @@ class _IntakeSungaiFormScreenState extends State<IntakeSungaiFormScreen>
           isLast: _isLast,
           onBack: () => _tabController.animateTo(_tabController.index - 1),
           onNext: _lanjut,
-          onSave: _simpan,
+          onSave: () => _simpan(context),
           onCancel: _batal,
           accent: FormDesign.intakeSungai,
           progressColor: FormDesign.progressAmber,

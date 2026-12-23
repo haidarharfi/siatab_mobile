@@ -37,9 +37,35 @@ class _OpGpsFieldState extends State<OpGpsField> {
   final _elevationService = ElevationService();
 
   @override
+  void initState() {
+    super.initState();
+    widget.latController.addListener(_onCoordinateChanged);
+    widget.lngController.addListener(_onCoordinateChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant OpGpsField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.latController != widget.latController) {
+      oldWidget.latController.removeListener(_onCoordinateChanged);
+      widget.latController.addListener(_onCoordinateChanged);
+    }
+    if (oldWidget.lngController != widget.lngController) {
+      oldWidget.lngController.removeListener(_onCoordinateChanged);
+      widget.lngController.addListener(_onCoordinateChanged);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.latController.removeListener(_onCoordinateChanged);
+    widget.lngController.removeListener(_onCoordinateChanged);
     _mapController.dispose();
     super.dispose();
+  }
+
+  void _onCoordinateChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _ambilLokasi() async {
@@ -87,8 +113,9 @@ class _OpGpsFieldState extends State<OpGpsField> {
     }
   }
 
-  /// Mengisi field elevasi otomatis via Open-Elevation (sama seperti di peta).
-  /// Berjalan terpisah agar lat/lng + peta langsung bisa dipakai.
+  /// Mengisi field elevasi otomatis via layanan elevasi (Open-Meteo dengan
+  /// cadangan Open-Elevation). Berjalan terpisah agar lat/lng + peta langsung
+  /// bisa dipakai; gagal = field tetap bisa diisi manual.
   Future<void> _ambilElevasi(LatLng point) async {
     final elevController = widget.elevController;
     if (elevController == null || !mounted) return;
@@ -98,6 +125,11 @@ class _OpGpsFieldState extends State<OpGpsField> {
       if (!mounted) return;
       elevController.text = elevasi.toStringAsFixed(1);
       widget.onChanged();
+    } on ElevationException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${error.message} Silakan isi elevasi manual.')),
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -108,6 +140,20 @@ class _OpGpsFieldState extends State<OpGpsField> {
     } finally {
       if (mounted) setState(() => _loadingElevasi = false);
     }
+  }
+
+  Future<void> _hitungElevasiDariKoordinat() async {
+    final lat = double.tryParse(widget.latController.text.trim());
+    final lng = double.tryParse(widget.lngController.text.trim());
+    if (lat == null || lng == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Isi latitude dan longitude yang valid dulu.'),
+        ),
+      );
+      return;
+    }
+    await _ambilElevasi(LatLng(lat, lng));
   }
 
   @override
@@ -158,7 +204,10 @@ class _OpGpsFieldState extends State<OpGpsField> {
             label: 'Elevasi (mdpl)',
             controller: widget.elevController,
             required: widget.elevRequired,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(
+              decimal: true,
+              signed: true,
+            ),
             hint: 'Otomatis setelah GPS / isi manual',
             suffix: _loadingElevasi
                 ? const Padding(
@@ -169,7 +218,16 @@ class _OpGpsFieldState extends State<OpGpsField> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   )
-                : null,
+                : IconButton(
+                    tooltip: 'Hitung elevasi dari koordinat',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 36,
+                      height: 36,
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 20),
+                    onPressed: hasPoint ? _hitungElevasiDariKoordinat : null,
+                  ),
           ),
         ],
         if (_loadingElevasi)
